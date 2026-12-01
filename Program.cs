@@ -1,3 +1,4 @@
+using Clients;
 using Scalar.AspNetCore;
     
 var builder = WebApplication.CreateBuilder(args);
@@ -7,6 +8,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+builder.Services.AddHttpClient<UserServiceClient>(client =>
+{
+// PORT-nr. herunder skal tilpasses jeres eget UserService (se launchSettings
+    client.BaseAddress = new Uri("https://localhost:5003/");
+});
 
 var app = builder.Build();
 
