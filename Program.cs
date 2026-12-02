@@ -1,6 +1,7 @@
 using Clients;
 using Scalar.AspNetCore;
-using MongoDB.Driver;
+//using MongoDB.Driver;
+using ClassService.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,7 +15,8 @@ builder.Services.AddHttpClient<UserServiceClient>(client =>
     client.BaseAddress = new Uri("https://localhost:5003/");
 });
 
-// Configure MongoDB
+// Configure MongoDB (temporarily disabled)
+/*
 builder.Services.AddSingleton<IMongoDatabase>(sp =>
 {
     var client = new MongoClient(
@@ -23,6 +25,12 @@ builder.Services.AddSingleton<IMongoDatabase>(sp =>
     return client.GetDatabase(
         builder.Configuration["MongoDb:DatabaseName"]);
 });
+*/
+
+// Register repositories
+builder.Services.AddSingleton<IClassRepository, InMemoryClassRepository>();
+
+builder.Services.AddScoped<ClassService.Services.ClassService>();
 
 var app = builder.Build();
 
