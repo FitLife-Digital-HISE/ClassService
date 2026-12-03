@@ -8,4 +8,5 @@ public interface IClassRepository
     Task<List<Class>> GetAllAsync();
     Task<Class?> GetByIdAsync(int id);
     Task<Class?> UpdateAsync(int id, Class updatedClass);
+    Task<bool> DeleteAsync(int id);
 }

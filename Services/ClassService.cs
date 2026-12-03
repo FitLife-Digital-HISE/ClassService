@@ -77,4 +77,22 @@ public class ClassService
 
         return await _repository.UpdateAsync(id, updatedClass);
     }
+    
+    public async Task<bool> DeleteClassAsync(int id)
+    {
+        var existingClass = await _repository.GetByIdAsync(id);
+
+        if (existingClass == null)
+        {
+            return false;
+        }
+
+        if (existingClass.Participants > 0)
+        {
+            throw new InvalidOperationException(
+                "Cannot delete a class with registered participants.");
+        }
+
+        return await _repository.DeleteAsync(id);
+    }
 }

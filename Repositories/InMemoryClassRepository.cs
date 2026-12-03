@@ -90,4 +90,21 @@ public class InMemoryClassRepository : IClassRepository
             return Task.FromResult<Class?>(existingClass);
         }
     }
+    
+    public Task<bool> DeleteAsync(int id)
+    {
+        lock (_classes)
+        {
+            var existingClass = _classes.FirstOrDefault(c => c.Id == id);
+
+            if (existingClass == null)
+            {
+                return Task.FromResult(false);
+            }
+
+            _classes.Remove(existingClass);
+
+            return Task.FromResult(true);
+        }
+    }
 }

@@ -82,4 +82,26 @@ public class ClassController : ControllerBase
             return BadRequest(ex.Message);
         }
     }
+    
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteClass(int id)
+    {
+        _logger.LogInformation("Deleting class with ID {Id}", id);
+
+        try
+        {
+            var deleted = await _classService.DeleteClassAsync(id);
+
+            if (!deleted)
+            {
+                return NotFound("Class not found.");
+            }
+
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
 }
