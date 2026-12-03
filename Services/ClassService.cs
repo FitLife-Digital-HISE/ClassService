@@ -40,4 +40,9 @@ public class ClassService
     {
         return await _repository.GetAllAsync();
     }
+    
+    public async Task<Class?> GetClassByIdAsync(int id)
+    {
+        return await _repository.GetByIdAsync(id);
+    }
 }

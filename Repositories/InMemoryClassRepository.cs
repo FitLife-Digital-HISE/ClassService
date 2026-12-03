@@ -15,7 +15,7 @@ public class InMemoryClassRepository : IClassRepository
             Participants = 0,
             Start = new DateTime(2026, 12, 10, 10, 0, 0),
             End = new DateTime(2026, 12, 10, 11, 0, 0),
-            Category = "Pilates",
+            Category = "Fitness",
             Location = "FitLife Aarhus",
             Studio = "Studio 1",
             CoachId = 1
@@ -54,6 +54,16 @@ public class InMemoryClassRepository : IClassRepository
         lock (_classes)
         {
             return Task.FromResult(_classes.ToList());
+        }
+    }
+    
+    public Task<Class?> GetByIdAsync(int id)
+    {
+        lock (_classes)
+        {
+            var existingClass = _classes.FirstOrDefault(c => c.Id == id);
+
+            return Task.FromResult(existingClass);
         }
     }
 }

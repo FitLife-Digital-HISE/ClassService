@@ -28,6 +28,21 @@ public class ClassController : ControllerBase
 
         return Ok(classes);
     }
+    
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetClassById(int id)
+    {
+        _logger.LogInformation("Getting class with ID {Id}", id);
+
+        var existingClass = await _classService.GetClassByIdAsync(id);
+
+        if (existingClass == null)
+        {
+            return NotFound("Class not found.");
+        }
+
+        return Ok(existingClass);
+    }
 
     [HttpPost]
     public async Task<IActionResult> CreateClass(Class newClass)
