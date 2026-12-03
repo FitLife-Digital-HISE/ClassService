@@ -45,4 +45,36 @@ public class ClassService
     {
         return await _repository.GetByIdAsync(id);
     }
+    
+    public async Task<Class?> UpdateClassAsync(int id, Class updatedClass)
+    {
+        var existingClass = await _repository.GetByIdAsync(id);
+
+        if (existingClass == null)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(updatedClass.Title))
+        {
+            throw new ArgumentException("Title is required.");
+        }
+
+        if (updatedClass.Capacity <= 0)
+        {
+            throw new ArgumentException("Capacity must be greater than zero.");
+        }
+
+        if (updatedClass.Capacity < existingClass.Participants)
+        {
+            throw new ArgumentException("Capacity cannot be less than the number of participants.");
+        }
+
+        if (updatedClass.End <= updatedClass.Start)
+        {
+            throw new ArgumentException("End time must be after start time.");
+        }
+
+        return await _repository.UpdateAsync(id, updatedClass);
+    }
 }

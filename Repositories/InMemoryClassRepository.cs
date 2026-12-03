@@ -66,4 +66,28 @@ public class InMemoryClassRepository : IClassRepository
             return Task.FromResult(existingClass);
         }
     }
+    
+    public Task<Class?> UpdateAsync(int id, Class updatedClass)
+    {
+        lock (_classes)
+        {
+            var existingClass = _classes.FirstOrDefault(c => c.Id == id);
+
+            if (existingClass == null)
+            {
+                return Task.FromResult<Class?>(null);
+            }
+
+            existingClass.Title = updatedClass.Title;
+            existingClass.Description = updatedClass.Description;
+            existingClass.Capacity = updatedClass.Capacity;
+            existingClass.Start = updatedClass.Start;
+            existingClass.End = updatedClass.End;
+            existingClass.Category = updatedClass.Category;
+            existingClass.Location = updatedClass.Location;
+            existingClass.Studio = updatedClass.Studio;
+
+            return Task.FromResult<Class?>(existingClass);
+        }
+    }
 }

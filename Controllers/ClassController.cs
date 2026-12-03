@@ -60,4 +60,26 @@ public class ClassController : ControllerBase
             return BadRequest(ex.Message);
         }
     }
+    
+    [HttpPut("{id}")]
+    public async Task<IActionResult> UpdateClass(int id, Class updatedClass)
+    {
+        _logger.LogInformation("Updating class with ID {Id}", id);
+
+        try
+        {
+            var result = await _classService.UpdateClassAsync(id, updatedClass);
+
+            if (result == null)
+            {
+                return NotFound("Class not found.");
+            }
+
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
 }
