@@ -1,6 +1,6 @@
+using ClassService.Services;
 using Microsoft.AspNetCore.Mvc;
 using Models;
-using ClassServiceAlias = ClassService.Services.ClassService;
 
 namespace ClassService.Controllers;
 
@@ -9,22 +9,24 @@ namespace ClassService.Controllers;
 public class ClassController : ControllerBase
 {
     private readonly ILogger<ClassController> _logger;
-    private readonly ClassServiceAlias _classService;
+    private readonly Services.ClassService _classService;
 
     public ClassController(
         ILogger<ClassController> logger,
-        ClassServiceAlias classService)
+        Services.ClassService classService)
     {
         _logger = logger;
         _classService = classService;
     }
 
     [HttpGet]
-    public IActionResult Get()
+    public async Task<IActionResult> GetAllClasses()
     {
         _logger.LogInformation("Getting all classes");
 
-        return Ok(new List<Class>());
+        var classes = await _classService.GetAllClassesAsync();
+
+        return Ok(classes);
     }
 
     [HttpPost]
@@ -32,8 +34,15 @@ public class ClassController : ControllerBase
     {
         _logger.LogInformation("Creating a new class");
 
-        var createdClass = await _classService.CreateClassAsync(newClass);
+        try
+        {
+            var createdClass = await _classService.CreateClassAsync(newClass);
 
-        return StatusCode(201, createdClass);
+            return StatusCode(201, createdClass);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 }
