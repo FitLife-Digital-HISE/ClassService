@@ -1,12 +1,10 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-WORKDIR /src
-COPY . .
-RUN dotnet restore
-RUN dotnet publish -c Release -o /app
-
-# Runtime-trin
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 WORKDIR /app
-COPY --from=build /app .
-EXPOSE 8080
-ENTRYPOINT ["dotnet", "ClassService.dll"]
+COPY . .
+RUN dotnet restore ClassService/ClassService.csproj
+RUN dotnet publish ClassService/ClassService.csproj -c Release -o /app/published-app --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
+WORKDIR /app
+COPY --from=build /app/published-app /app
+ENTRYPOINT ["dotnet", "/app/ClassService.dll"]

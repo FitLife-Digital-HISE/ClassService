@@ -1,28 +1,43 @@
 using Clients;
 using Scalar.AspNetCore;
-    
+//using MongoDB.Driver;
+using ClassService.Repositories;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+// Configure UserServiceClient
 builder.Services.AddHttpClient<UserServiceClient>(client =>
 {
-// PORT-nr. herunder skal tilpasses jeres eget UserService (se launchSettings
     client.BaseAddress = new Uri("https://localhost:5003/");
 });
+
+// Configure MongoDB (temporarily disabled)
+/*
+builder.Services.AddSingleton<IMongoDatabase>(sp =>
+{
+    var client = new MongoClient(
+        builder.Configuration["MongoDb:ConnectionString"]);
+
+    return client.GetDatabase(
+        builder.Configuration["MongoDb:DatabaseName"]);
+});
+*/
+
+// Register repositories
+builder.Services.AddSingleton<IClassRepository, InMemoryClassRepository>();
+
+builder.Services.AddScoped<ClassService.Services.ClassService>();
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-// 1. Lav OpenAPI endepunkt (defaults to /openapi/v1.json)
     app.MapOpenApi();
-// 2. Start Scalar webUI (default: /scalar/v1)
     app.MapScalarApiReference();
 }
 

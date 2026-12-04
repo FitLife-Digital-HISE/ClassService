@@ -22,4 +22,8 @@
     <PackageReference Include="Scalar.AspNetCore" Version="3.4.0" />
   </ItemGroup>
 
+    <ItemGroup>
+        <Compile Remove="ClassService.Tests/**/*.cs" />
+    </ItemGroup>
+
 </Project>
