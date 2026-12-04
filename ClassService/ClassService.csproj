@@ -1,18 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
 
-  <ItemGroup>
-    <PackageReference Include="JsonSchema.Net" Version="9.7.1" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.2" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
-    <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
-    <PackageReference Include="Scalar.AspNetCore" Version="3.4.0" />
-  </ItemGroup>
+        <Company>FitLife Fitness</Company>
+        <Authors>HISE</Authors>
+        <Copyright>2026 FitLife Fitness</Copyright>
+        <Description>FitLife ClassService</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="GitVersion.MsBuild" Version="7.0.1">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="JsonSchema.Net" Version="9.7.1" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.2" />
+        <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+        <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
+        <PackageReference Include="Scalar.AspNetCore" Version="3.4.0" />
+    </ItemGroup>
 
     <ItemGroup>
         <Compile Remove="ClassService.Tests/**/*.cs" />

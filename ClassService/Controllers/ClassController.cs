@@ -1,5 +1,6 @@
 using ClassService.Services;
 using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics;
 using Models;
 
 namespace ClassService.Controllers;
@@ -19,6 +20,20 @@ public class ClassController : ControllerBase
         _classService = classService;
     }
 
+    [HttpGet("version")]
+    public IActionResult GetVersion()
+    {
+        var version = FileVersionInfo
+            .GetVersionInfo(typeof(Program).Assembly.Location)
+            .ProductVersion;
+
+        return Ok(new
+        {
+            Service = "ClassService",
+            Version = version
+        });
+    }
+    
     [HttpGet]
     public async Task<IActionResult> GetAllClasses()
     {
