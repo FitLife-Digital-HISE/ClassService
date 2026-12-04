@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ClassService.csproj" />
+      <ProjectReference Include="..\ClassService\ClassService.csproj" />
   </ItemGroup>
 
 </Project>

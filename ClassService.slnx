@@ -1,4 +1,0 @@
-<Solution>
-  <Project Path="ClassService.csproj" />
-  <Project Path="ClassService.Tests/ClassService.Tests.csproj" />
-</Solution>
