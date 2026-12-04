@@ -4,7 +4,7 @@ on:
   workflow_run:
     workflows: ["ClassService CI"]
     types: [completed]
-    branches: [main]
+    branches: [main] 
 
 jobs:
   docker_image_pipeline:
