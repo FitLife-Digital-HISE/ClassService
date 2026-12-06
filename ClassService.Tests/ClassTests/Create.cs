@@ -56,7 +56,7 @@ public class CreateClass
 
         var result = await _controller.Create(classItem);
 
-        Assert.IsInstanceOfType(result.Result, typeof(ObjectResult));
-        Assert.AreEqual(500, ((ObjectResult)result.Result!).StatusCode);
+        Assert.IsInstanceOfType(result.Result, typeof(StatusCodeResult));
+        Assert.AreEqual(500, ((StatusCodeResult)result.Result!).StatusCode);
     }
 }
