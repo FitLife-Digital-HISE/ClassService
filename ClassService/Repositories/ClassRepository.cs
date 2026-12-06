@@ -3,18 +3,103 @@ using MongoDB.Driver;
 
 namespace ClassService.Repositories;
 
-public class ClassRepository
+public class ClassRepository : IClassRepository
 {
     private readonly IMongoCollection<Class> _classes;
+    private readonly ILogger<ClassRepository> _logger;
 
-    public ClassRepository(IMongoDatabase database)
+    public ClassRepository(
+        IConfiguration configuration,
+        ILogger<ClassRepository> logger)
     {
+        _logger = logger;
+
+        var client = new MongoClient(
+            configuration["MongoDb:ConnectionString"]);
+
+        var database = client.GetDatabase(
+            configuration["MongoDb:DatabaseName"]);
+
         _classes = database.GetCollection<Class>("Classes");
     }
 
-    public async Task<Class> CreateAsync(Class newClass)
+    public async Task<Class?> GetById(int id)
     {
-        await _classes.InsertOneAsync(newClass);
-        return newClass;
+        try
+        {
+            return await _classes
+                .Find(classItem => classItem.Id == id)
+                .FirstOrDefaultAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting class with ID {Id}", id);
+            throw;
+        }
+    }
+
+    public async Task<List<Class>> GetAll()
+    {
+        try
+        {
+            return await _classes
+                .Find(_ => true)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting all classes");
+            throw;
+        }
+    }
+
+    public async Task<Class> Create(Class classItem)
+    {
+        try
+        {
+            await _classes.InsertOneAsync(classItem);
+            return classItem;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating class");
+            throw;
+        }
+    }
+
+    public async Task<Class?> Update(int id, Class classItem)
+    {
+        try
+        {
+            var result = await _classes.ReplaceOneAsync(
+                existing => existing.Id == id,
+                classItem);
+
+            if (result.MatchedCount == 0)
+            {
+                return null;
+            }
+
+            return classItem;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error updating class with ID {Id}", id);
+            throw;
+        }
+    }
+
+    public async Task<Class?> Delete(int id)
+    {
+        try
+        {
+            return await _classes.FindOneAndDeleteAsync(
+                classItem => classItem.Id == id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting class with ID {Id}", id);
+            throw;
+        }
     }
 }

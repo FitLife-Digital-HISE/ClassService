@@ -17,5 +17,19 @@ public class Class
     public string? Studio {get; set;}
     
     public int CoachId { get; set; }
-    public List<ClassBooking> ClassBookings { get; set; } = new();
+    
+    public Class(int id, string title, string description, int capacity, int participants, DateTime start, DateTime end, string category, string location, string studio, int coachId)
+    {
+        Id = id;
+        Title = title;
+        Description = description;
+        Capacity = capacity;
+        Participants = participants;
+        Start = start;
+        End = end;
+        Category = category;
+        Location = location;
+        Studio = studio;
+        CoachId = coachId;
+    }
 }

@@ -28,9 +28,10 @@ builder.Services.AddSingleton<IMongoDatabase>(sp =>
 */
 
 // Register repositories
-builder.Services.AddSingleton<IClassRepository, InMemoryClassRepository>();
+builder.Services.AddScoped<IClassRepository, ClassRepository>();
+builder.Services.AddScoped<IClassBookingRepository, ClassBookingRepository>();
 
-builder.Services.AddScoped<ClassService.Services.ClassService>();
+
 
 var app = builder.Build();
 
