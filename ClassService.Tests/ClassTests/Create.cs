@@ -1,0 +1,62 @@
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using Models;
+using ClassService.Controllers;
+using ClassService.Repositories;
+using Moq;
+
+namespace ClassServiceTests;
+
+[TestClass]
+public class CreateClass
+{
+    private Mock<IClassRepository> _mockRepository;
+    private Mock<ILogger<ClassController>> _mockLogger;
+    private ClassController _controller;
+
+    private Class classItem = new Class(
+        1,
+        "Yoga",
+        "Yoga for beginners",
+        20,
+        5,
+        new DateTime(2026, 12, 10, 10, 0, 0),
+        new DateTime(2026, 12, 10, 11, 0, 0),
+        "Fitness",
+        "Aarhus",
+        "Studio 1",
+        2
+    );
+
+    [TestInitialize]
+    public void Setup()
+    {
+        _mockRepository = new Mock<IClassRepository>();
+        _mockLogger = new Mock<ILogger<ClassController>>();
+        _controller = new ClassController(_mockLogger.Object, _mockRepository.Object);
+    }
+
+    [TestMethod]
+    public async Task Create_ReturnsOk()
+    {
+        _mockRepository.Setup(r => r.Create(classItem))
+            .ReturnsAsync(classItem);
+
+        var result = await _controller.Create(classItem);
+
+        Assert.IsInstanceOfType(result.Result, typeof(OkObjectResult));
+        _mockRepository.Verify(r => r.Create(classItem), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Create_ReturnsInternalServerError()
+    {
+        _mockRepository.Setup(r => r.Create(classItem))
+            .ThrowsAsync(new Exception());
+
+        var result = await _controller.Create(classItem);
+
+        Assert.IsInstanceOfType(result.Result, typeof(ObjectResult));
+        Assert.AreEqual(500, ((ObjectResult)result.Result!).StatusCode);
+    }
+}
