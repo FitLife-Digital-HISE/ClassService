@@ -4,9 +4,9 @@ namespace ClassService.Repositories;
 
 public interface IClassRepository
 {
-    Task<Class> CreateAsync(Class newClass);
-    Task<List<Class>> GetAllAsync();
-    Task<Class?> GetByIdAsync(int id);
-    Task<Class?> UpdateAsync(int id, Class updatedClass);
-    Task<bool> DeleteAsync(int id);
+    Task<Class?> GetById(int id);
+    Task<List<Class>> GetAll();
+    Task<Class> Create(Class classItem);
+    Task<Class?> Update(int id, Class classItem);
+    Task<Class?> Delete(int id);
 }
