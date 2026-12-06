@@ -1,107 +1,158 @@
-using ClassService.Services;
 using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics;
+using System.Net;
 using Models;
+using ClassService.Repositories;
 
 namespace ClassService.Controllers;
 
 [ApiController]
-[Route("[controller]")]
+[Route("api/[controller]")]
 public class ClassController : ControllerBase
 {
     private readonly ILogger<ClassController> _logger;
-    private readonly Services.ClassService _classService;
+    private readonly IClassRepository _classRepository;
 
     public ClassController(
         ILogger<ClassController> logger,
-        Services.ClassService classService)
+        IClassRepository classRepository)
     {
         _logger = logger;
-        _classService = classService;
+        _classRepository = classRepository;
+
+        string hostName = Dns.GetHostName();
+        IPAddress[] ips = Dns.GetHostAddresses(hostName);
+
+        _logger.LogInformation("ClassService running on {HostName} with IP {IP}",
+            hostName, ips.FirstOrDefault()?.ToString());
+    }
+
+    [HttpGet("version")]
+    public IActionResult GetVersion()
+    {
+        var version = FileVersionInfo.GetVersionInfo(
+            typeof(ClassController).Assembly.Location
+        ).ProductVersion;
+
+        string hostName = Dns.GetHostName();
+
+        return Ok(new
+        {
+            Service = "Class Service",
+            Version = version,
+            HostedAt = hostName
+        });
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<Class>> GetById(int id)
+    {
+        try
+        {
+            Class? classItem = await _classRepository.GetById(id);
+
+            if (classItem == null)
+            {
+                _logger.LogWarning("Class with ID {Id} not found", id);
+                return NotFound();
+            }
+
+            return Ok(classItem);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting Class with ID {Id}", id);
+            return BadRequest();
+        }
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAllClasses()
+    public async Task<ActionResult<List<Class>>> GetAll()
     {
-        _logger.LogInformation("Getting all classes");
-
-        var classes = await _classService.GetAllClassesAsync();
-
-        return Ok(classes);
-    }
-    
-    [HttpGet("{id}")]
-    public async Task<IActionResult> GetClassById(int id)
-    {
-        _logger.LogInformation("Getting class with ID {Id}", id);
-
-        var existingClass = await _classService.GetClassByIdAsync(id);
-
-        if (existingClass == null)
+        try
         {
-            return NotFound("Class not found.");
-        }
+            List<Class> classes = await _classRepository.GetAll();
 
-        return Ok(existingClass);
+            return Ok(classes);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting all Classes");
+            return BadRequest();
+        }
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateClass(Class newClass)
+    public async Task<ActionResult<Class>> Create(Class classItem)
     {
-        _logger.LogInformation("Creating a new class");
-
         try
         {
-            var createdClass = await _classService.CreateClassAsync(newClass);
+            Class createdClass = await _classRepository.Create(classItem);
 
-            return StatusCode(201, createdClass);
+            _logger.LogInformation("Class with ID {Id} created", createdClass.Id);
+
+            return Ok(createdClass);
         }
-        catch (ArgumentException ex)
+        catch (Exception ex)
         {
-            return BadRequest(ex.Message);
+            _logger.LogError(ex, "Error creating Class");
+            return StatusCode(500);
         }
     }
-    
-    [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateClass(int id, Class updatedClass)
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, Class classItem)
     {
-        _logger.LogInformation("Updating class with ID {Id}", id);
+        if (id != classItem.Id)
+        {
+            _logger.LogWarning("Class ID mismatch. Route ID: {RouteId}, Model ID: {ModelId}",
+                id, classItem.Id);
+
+            return BadRequest("ID does not match");
+        }
 
         try
         {
-            var result = await _classService.UpdateClassAsync(id, updatedClass);
+            Class? updatedClass = await _classRepository.Update(id, classItem);
 
-            if (result == null)
+            if (updatedClass == null)
             {
-                return NotFound("Class not found.");
+                _logger.LogWarning("Class with ID {Id} not found", id);
+                return NotFound();
             }
 
-            return Ok(result);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-    }
-    
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteClass(int id)
-    {
-        _logger.LogInformation("Deleting class with ID {Id}", id);
-
-        try
-        {
-            var deleted = await _classService.DeleteClassAsync(id);
-
-            if (!deleted)
-            {
-                return NotFound("Class not found.");
-            }
+            _logger.LogInformation("Class with ID {Id} updated", id);
 
             return NoContent();
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex)
         {
-            return Conflict(ex.Message);
+            _logger.LogError(ex, "Error updating Class with ID {Id}", id);
+            return BadRequest();
+        }
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        try
+        {
+            Class? deletedClass = await _classRepository.Delete(id);
+
+            if (deletedClass == null)
+            {
+                _logger.LogWarning("Class with ID {Id} not found", id);
+                return NotFound();
+            }
+
+            _logger.LogInformation("Class with ID {Id} deleted", id);
+
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting Class with ID {Id}", id);
+            return BadRequest();
         }
     }
 }
