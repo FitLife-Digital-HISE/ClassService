@@ -1,51 +1,71 @@
 using Clients;
-using Scalar.AspNetCore;
-//using MongoDB.Driver;
 using ClassService.Repositories;
+using NLog;
+//using MongoDB.Driver;
+using NLog.Web;
+using Scalar.AspNetCore;
 
-var builder = WebApplication.CreateBuilder(args);
+var logger = NLog.LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
+logger.Debug("start ClassService");
 
-// Add services to the container.
-builder.Services.AddControllers();
-builder.Services.AddOpenApi();
-
-// Configure UserServiceClient
-builder.Services.AddHttpClient<UserServiceClient>(client =>
+try
 {
-    client.BaseAddress = new Uri("https://localhost:5003/");
-});
+    var builder = WebApplication.CreateBuilder(args);
 
-// Configure MongoDB (temporarily disabled)
-/*
-builder.Services.AddSingleton<IMongoDatabase>(sp =>
-{
-    var client = new MongoClient(
-        builder.Configuration["MongoDb:ConnectionString"]);
+    // Add services to the container.
 
-    return client.GetDatabase(
-        builder.Configuration["MongoDb:DatabaseName"]);
-});
-*/
+    builder.Services.AddControllers();
+    builder.Services.AddScoped<IClassRepository, ClassRepository>();
+    builder.Services.AddScoped<IClassBookingRepository, ClassBookingRepository>();
 
-// Register repositories
-builder.Services.AddScoped<IClassRepository, ClassRepository>();
-builder.Services.AddScoped<IClassBookingRepository, ClassBookingRepository>();
+    builder.Services.AddOpenApi();
 
+    builder.Services.AddHttpClient<UserServiceClient>(client =>
+    {
+        // PORT-nr.tilpasses til UserService
+        client.BaseAddress = new Uri("https://localhost:5003/");
+    });
 
+    // Configure MongoDB (temporarily disabled)
+    /*
+    builder.Services.AddSingleton<IMongoDatabase>(sp =>
+    {
+        var client = new MongoClient(
+            builder.Configuration["MongoDb:ConnectionString"]);
 
-var app = builder.Build();
+        return client.GetDatabase(
+            builder.Configuration["MongoDb:DatabaseName"]);
+    });
+    */
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    builder.Logging.ClearProviders();
+    builder.Host.UseNLog();
+
+    var app = builder.Build();
+
+    // Configure the HTTP request pipeline.
+    if (app.Environment.IsDevelopment())
+    {
+        // 1. Lav OpenAPI endepunkt (defaults to /openapi/v1.json)
+        app.MapOpenApi();
+        // 2. Start Scalar webUI (default: /scalar/v1)
+        app.MapScalarApiReference();
+    }
+
+    app.UseHttpsRedirection();
+
+    app.UseAuthorization();
+
+    app.MapControllers();
+
+    app.Run();
 }
-
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
-app.MapControllers();
-
-app.Run();
+catch (Exception ex)
+{
+    logger.Error(ex, "Stopped program because of exception");
+    throw;
+}
+finally
+{
+    NLog.LogManager.Shutdown();
+}

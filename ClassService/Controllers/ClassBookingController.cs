@@ -25,7 +25,7 @@ public class ClassBookingController : ControllerBase
     {
         var properties = new Dictionary<string, string>();
 
-        properties.Add("service", "Training Service");
+        properties.Add("service", "Class Service");
 
         var version = FileVersionInfo.GetVersionInfo(
             typeof(Program).Assembly.Location
