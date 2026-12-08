@@ -11,7 +11,9 @@ public class RabbitMqConnection
         _factory = new ConnectionFactory
         {
             HostName = configuration["RabbitMQ:HostName"]!,
-            Port = configuration.GetValue<int>("RabbitMQ:Port")
+            Port = configuration.GetValue<int>("RabbitMQ:Port"),
+            UserName = configuration["RabbitMQ:UserName"] ?? "guest",
+            Password = configuration["RabbitMQ:Password"] ?? "guest"
         };
     }
 
