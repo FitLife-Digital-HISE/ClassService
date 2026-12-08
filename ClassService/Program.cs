@@ -4,6 +4,7 @@ using NLog;
 //using MongoDB.Driver;
 using NLog.Web;
 using Scalar.AspNetCore;
+using ClassService.Messaging;
 
 var logger = NLog.LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
 logger.Debug("start ClassService");
@@ -41,6 +42,9 @@ try
     builder.Logging.ClearProviders();
     builder.Host.UseNLog();
 
+    builder.Services.AddSingleton<RabbitMqConnection>();
+    builder.Services.AddHostedService<RabbitMqConsumer>();
+    
     var app = builder.Build();
 
     // Configure the HTTP request pipeline.
