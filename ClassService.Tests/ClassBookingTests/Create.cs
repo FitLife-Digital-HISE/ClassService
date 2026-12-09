@@ -14,12 +14,7 @@ public class CreateClassBooking
     private Mock<ILogger<ClassBookingController>> _mockLogger;
     private ClassBookingController _controller;
 
-    private ClassBooking classBooking = new ClassBooking(
-        1,
-        BookingStatus.Booked,
-        1,
-        2
-    );
+    private ClassBooking classBooking = new ClassBooking(1, ClassBooking.BookingStatus.Booked, 1, 2);
 
     [TestInitialize]
     public void Setup()
