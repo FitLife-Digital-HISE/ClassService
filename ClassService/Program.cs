@@ -24,7 +24,7 @@ try
     builder.Services.AddHttpClient<UserServiceClient>(client =>
     {
         // PORT-nr.tilpasses til UserService
-        client.BaseAddress = new Uri("https://localhost:5003/");
+        client.BaseAddress = new Uri(builder.Configuration["UserService:BaseUrl"]!);
     });
 
     // Configure MongoDB (temporarily disabled)
