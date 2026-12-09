@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Models;
 using ClassService.Repositories;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ClassService.Controllers;
 
@@ -12,9 +13,7 @@ public class ClassBookingController : ControllerBase
     private readonly ILogger<ClassBookingController> _logger;
     private readonly IClassBookingRepository _classBookingRepository;
 
-    public ClassBookingController(
-        ILogger<ClassBookingController> logger,
-        IClassBookingRepository classBookingRepository)
+    public ClassBookingController(ILogger<ClassBookingController> logger, IClassBookingRepository classBookingRepository)
     {
         _logger = logger;
         _classBookingRepository = classBookingRepository;
@@ -58,6 +57,7 @@ public class ClassBookingController : ControllerBase
 
 
     [HttpGet("{id:int}")]
+    [Authorize]
     public async Task<ActionResult<ClassBooking>> GetById(int id)
     {
         try
@@ -68,7 +68,6 @@ public class ClassBookingController : ControllerBase
             {
                 return NotFound();
             }
-
             return Ok(classBooking);
         }
         catch (Exception ex)
@@ -79,6 +78,7 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize]
     public async Task<ActionResult<List<ClassBooking>>> GetAll()
     {
         try
@@ -94,6 +94,7 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize]
     public async Task<ActionResult<ClassBooking>> Create(ClassBooking classBooking)
     {
         try
@@ -109,22 +110,16 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize]
     public async Task<IActionResult> Update(int id, ClassBooking classBooking)
     {
-        if (id != classBooking.Id)
-        {
-            return BadRequest("ID does not match");
-        }
-
         try
         {
             var updatedBooking = await _classBookingRepository.Update(id, classBooking);
-
             if (updatedBooking == null)
             {
                 return NotFound();
             }
-
             return NoContent();
         }
         catch (Exception ex)
@@ -135,6 +130,7 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize]
     public async Task<IActionResult> Delete(int id)
     {
         try
@@ -145,7 +141,6 @@ public class ClassBookingController : ControllerBase
             {
                 return NotFound();
             }
-
             return NoContent();
         }
         catch (Exception ex)

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Models;
 using ClassService.Repositories;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ClassService.Controllers;
 
@@ -57,12 +58,12 @@ public class ClassController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize]
     public async Task<ActionResult<Class>> GetById(int id)
     {
         try
         {
             var classItem = await _classRepository.GetById(id);
-
             if (classItem == null)
             {
                 return NotFound();
@@ -78,6 +79,7 @@ public class ClassController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize]
     public async Task<ActionResult<List<Class>>> GetAll()
     {
         try
@@ -93,6 +95,7 @@ public class ClassController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize]
     public async Task<ActionResult<Class>> Create(Class classItem)
     {
         try
@@ -108,22 +111,16 @@ public class ClassController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize]
     public async Task<IActionResult> Update(int id, Class classItem)
     {
-        if (id != classItem.Id)
-        {
-            return BadRequest("ID does not match");
-        }
-
         try
         {
             var updatedClass = await _classRepository.Update(id, classItem);
-
             if (updatedClass == null)
             {
                 return NotFound();
             }
-
             return NoContent();
         }
         catch (Exception ex)
@@ -134,12 +131,12 @@ public class ClassController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize]
     public async Task<IActionResult> Delete(int id)
     {
         try
         {
             var deletedClass = await _classRepository.Delete(id);
-
             if (deletedClass == null)
             {
                 return NotFound();
