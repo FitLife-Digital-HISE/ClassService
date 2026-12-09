@@ -6,7 +6,7 @@ using ClassService.Repositories;
 namespace ClassService.Controllers;
 
 [ApiController]
-[Route("[controller]")]
+[Route("api/[controller]")]
 public class ClassBookingController : ControllerBase
 {
     private readonly ILogger<ClassBookingController> _logger;
