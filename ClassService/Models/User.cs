@@ -13,11 +13,6 @@ public class User
     [BsonRepresentation(BsonType.String)]
     public Roles Role { get; set; }
     
-    public enum Roles
-    {
-        Coach,
-        Member
-    }
     public User(int id, string name, string email, string telephone, string passwordHash, Roles role)
     {
         Id = id;
@@ -27,4 +22,10 @@ public class User
         PasswordHash = passwordHash;
         Role = role;
     }
+}
+
+public enum Roles
+{
+    Coach,
+    Member
 }
