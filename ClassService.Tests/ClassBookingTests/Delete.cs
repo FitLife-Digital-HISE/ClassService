@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Models;
 using ClassService.Controllers;
 using ClassService.Repositories;
+using Clients;
 using Moq;
 
 namespace ClassServiceTests;
@@ -13,6 +14,7 @@ public class DeleteClassBooking
     private Mock<IClassBookingRepository> _mockRepository;
     private Mock<ILogger<ClassBookingController>> _mockLogger;
     private ClassBookingController _controller;
+    private Mock<IUserServiceClient> _mockUserServiceClient;
 
     private ClassBooking classBooking = new ClassBooking(
         1,
@@ -26,8 +28,12 @@ public class DeleteClassBooking
     {
         _mockRepository = new Mock<IClassBookingRepository>();
         _mockLogger = new Mock<ILogger<ClassBookingController>>();
+        _mockUserServiceClient = new Mock<IUserServiceClient>();
+
         _controller = new ClassBookingController(
-            _mockLogger.Object, _mockRepository.Object);
+            _mockLogger.Object,
+            _mockRepository.Object,
+            _mockUserServiceClient.Object);
     }
 
     [TestMethod]
