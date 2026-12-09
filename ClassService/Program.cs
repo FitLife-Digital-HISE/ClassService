@@ -21,9 +21,8 @@ try
 
     builder.Services.AddOpenApi();
 
-    builder.Services.AddHttpClient<UserServiceClient>(client =>
+    builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(client =>
     {
-        // PORT-nr.tilpasses til UserService
         client.BaseAddress = new Uri(builder.Configuration["UserService:BaseUrl"]!);
     });
 
