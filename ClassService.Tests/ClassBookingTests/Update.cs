@@ -15,7 +15,8 @@ public class UpdateClassBooking
     private Mock<ILogger<ClassBookingController>> _mockLogger;
     private ClassBookingController _controller;
 
-    private ClassBooking classBooking = new ClassBooking(1, ClassBooking.BookingStatus.Booked, 1, 2);
+    private ClassBooking classBooking = new ClassBooking(
+        1, ClassBooking.BookingStatus.Booked, 1, 2);
 
     [TestInitialize]
     public void Setup()
@@ -50,15 +51,18 @@ public class UpdateClassBooking
     }
 
     [TestMethod]
-    public async Task Update_ReturnsBadRequestWhenIdsDoNotMatch()
+    public async Task Update_UsesIdFromRoute()
     {
+        _mockRepository.Setup(r => r.Update(2, classBooking))
+            .ReturnsAsync(classBooking);
+
         var result = await _controller.Update(2, classBooking);
 
-        Assert.IsInstanceOfType(result, typeof(BadRequestObjectResult));
+        Assert.IsInstanceOfType(result, typeof(NoContentResult));
 
         _mockRepository.Verify(
-            r => r.Update(It.IsAny<int>(), It.IsAny<ClassBooking>()),
-            Times.Never);
+            r => r.Update(2, classBooking),
+            Times.Once);
     }
 
     [TestMethod]

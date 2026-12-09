@@ -54,15 +54,18 @@ public class UpdateClass
     }
 
     [TestMethod]
-    public async Task Update_ReturnsBadRequestWhenIdsDoNotMatch()
+    public async Task Update_UsesIdFromRoute()
     {
+        _mockRepository.Setup(r => r.Update(2, classItem))
+            .ReturnsAsync(classItem);
+
         var result = await _controller.Update(2, classItem);
 
-        Assert.IsInstanceOfType(result, typeof(BadRequestObjectResult));
+        Assert.IsInstanceOfType(result, typeof(NoContentResult));
 
         _mockRepository.Verify(
-            r => r.Update(It.IsAny<int>(), It.IsAny<Class>()),
-            Times.Never);
+            r => r.Update(2, classItem),
+            Times.Once);
     }
 
     [TestMethod]
