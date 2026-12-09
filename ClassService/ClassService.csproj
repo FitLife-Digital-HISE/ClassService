@@ -29,7 +29,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Folder Include="Services\" />
         <None Include="NLog.config">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
