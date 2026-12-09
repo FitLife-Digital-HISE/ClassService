@@ -4,17 +4,28 @@ namespace Models;
 
 public class User
 {
-    [BsonRepresentation(BsonType.String)]
-    public User Id { get; set; }
+    public int Id { get; set; }
     public string Name { get; set; }
     public string Email { get; set; }
-    public int Telephone { get; set; }
+    public string Telephone { get; set; }
+    public string PasswordHash { get; set; }
+    
+    [BsonRepresentation(BsonType.String)]
     public Roles Role { get; set; }
     
-    public enum Roles
+    public User(int id, string name, string email, string telephone, string passwordHash, Roles role)
     {
-        Coach,
-        Member
+        Id = id;
+        Name = name;
+        Email = email;
+        Telephone = telephone;
+        PasswordHash = passwordHash;
+        Role = role;
     }
 }
 
+public enum Roles
+{
+    Coach,
+    Member
+}
