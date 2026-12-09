@@ -12,12 +12,12 @@ public class ClassBookingController : ControllerBase
 {
     private readonly ILogger<ClassBookingController> _logger;
     private readonly IClassBookingRepository _classBookingRepository;
-    private readonly UserServiceClient _userServiceClient;
+    private readonly IUserServiceClient _userServiceClient;
 
     public ClassBookingController(
         ILogger<ClassBookingController> logger,
         IClassBookingRepository classBookingRepository,
-        UserServiceClient userServiceClient)
+        IUserServiceClient userServiceClient)
     {
         _logger = logger;
         _classBookingRepository = classBookingRepository;
@@ -146,19 +146,33 @@ public class ClassBookingController : ControllerBase
 
         try
         {
+            var member = await _userServiceClient.GetUserAsync(classBooking.MemberId);
+
+            if (member == null)
+            {
+                _logger.LogInformation("Member with ID {MemberId} was not found", classBooking.MemberId);
+                return NotFound("Member does not exist");
+            }
+
+            if (member.Role != Roles.Member)
+            {
+                _logger.LogInformation("User with ID {MemberId} is not a member", classBooking.MemberId);
+                return BadRequest("User is not a member");
+            }
             var updatedBooking = await _classBookingRepository.Update(id, classBooking);
 
             if (updatedBooking == null)
             {
+                _logger.LogInformation("Class booking with ID {Id} was not found", id);
                 return NotFound();
             }
-
+            _logger.LogInformation("Successfully updated class booking with ID {Id}", id);
             return NoContent();
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating class booking with ID {Id}", id);
-            return BadRequest();
+            return StatusCode(500);
         }
     }
 
