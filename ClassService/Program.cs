@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Clients;
 using ClassService.Repositories;
 using NLog;
@@ -15,7 +16,13 @@ try
 
     // Add services to the container.
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers()
+        .AddJsonOptions(options =>
+        {
+            options.JsonSerializerOptions.Converters.Add(
+                new JsonStringEnumConverter()
+            );
+        });
     builder.Services.AddScoped<IClassRepository, ClassRepository>();
     builder.Services.AddScoped<IClassBookingRepository, ClassBookingRepository>();
 
