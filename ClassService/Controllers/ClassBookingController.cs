@@ -5,7 +5,7 @@ using ClassService.Repositories;
 using Microsoft.AspNetCore.Authorization;
 
 namespace ClassService.Controllers;
-
+ 
 [ApiController]
 [Route("api/[controller]")]
 public class ClassBookingController : ControllerBase
