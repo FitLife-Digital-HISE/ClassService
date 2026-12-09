@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Models;
 using ClassService.Repositories;
+using Clients;
 
 namespace ClassService.Controllers;
 
@@ -11,13 +12,16 @@ public class ClassBookingController : ControllerBase
 {
     private readonly ILogger<ClassBookingController> _logger;
     private readonly IClassBookingRepository _classBookingRepository;
+    private readonly IUserServiceClient _userServiceClient;
 
     public ClassBookingController(
         ILogger<ClassBookingController> logger,
-        IClassBookingRepository classBookingRepository)
+        IClassBookingRepository classBookingRepository,
+        IUserServiceClient userServiceClient)
     {
         _logger = logger;
         _classBookingRepository = classBookingRepository;
+        _userServiceClient = userServiceClient;
     }
     
     [HttpGet("version")]
@@ -98,12 +102,36 @@ public class ClassBookingController : ControllerBase
     {
         try
         {
+            var member = await _userServiceClient.GetUserAsync(classBooking.MemberId);
+
+            if (member == null)
+            {
+                _logger.LogError(
+                    "Cannot create booking. Member with ID {MemberId} does not exist",
+                    classBooking.MemberId);
+
+                return NotFound("Member does not exist");
+            }
+            
+            if (member.Role != Roles.Member)
+            {
+                _logger.LogError(
+                    "Cannot create booking. User with ID {MemberId} is not a member",
+                    classBooking.MemberId);
+
+                return BadRequest("User is not a member");
+            }
             var createdBooking = await _classBookingRepository.Create(classBooking);
+            
+            _logger.LogInformation(
+                "Class booking created successfully for member with ID {MemberId}",
+                classBooking.MemberId);
+            
             return Ok(createdBooking);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error creating class booking");
+            _logger.LogError(ex, "Error creating classbooking");
             return StatusCode(500);
         }
     }
@@ -118,19 +146,33 @@ public class ClassBookingController : ControllerBase
 
         try
         {
+            var member = await _userServiceClient.GetUserAsync(classBooking.MemberId);
+
+            if (member == null)
+            {
+                _logger.LogInformation("Member with ID {MemberId} was not found", classBooking.MemberId);
+                return NotFound("Member does not exist");
+            }
+
+            if (member.Role != Roles.Member)
+            {
+                _logger.LogInformation("User with ID {MemberId} is not a member", classBooking.MemberId);
+                return BadRequest("User is not a member");
+            }
             var updatedBooking = await _classBookingRepository.Update(id, classBooking);
 
             if (updatedBooking == null)
             {
+                _logger.LogInformation("Class booking with ID {Id} was not found", id);
                 return NotFound();
             }
-
+            _logger.LogInformation("Successfully updated class booking with ID {Id}", id);
             return NoContent();
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating class booking with ID {Id}", id);
-            return BadRequest();
+            return StatusCode(500);
         }
     }
 
