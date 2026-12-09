@@ -39,6 +39,7 @@ try
     */
 
     builder.Logging.ClearProviders();
+    builder.Logging.AddConsole();
     builder.Host.UseNLog();
 
     builder.Services.AddSingleton<RabbitMqConnection>();
