@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Models;
 using ClassService.Controllers;
 using ClassService.Repositories;
+using Clients;
 using Moq;
 
 namespace ClassServiceTests;
@@ -13,6 +14,7 @@ public class DeleteClass
     private Mock<IClassRepository> _mockRepository;
     private Mock<ILogger<ClassController>> _mockLogger;
     private ClassController _controller;
+    private Mock<IUserServiceClient> _mockUserServiceClient;
 
     private Class classItem = new Class(
         1, "Yoga", "Yoga for beginners", 20, 5,
@@ -26,7 +28,12 @@ public class DeleteClass
     {
         _mockRepository = new Mock<IClassRepository>();
         _mockLogger = new Mock<ILogger<ClassController>>();
-        _controller = new ClassController(_mockLogger.Object, _mockRepository.Object);
+        _mockUserServiceClient = new Mock<IUserServiceClient>();
+
+        _controller = new ClassController(
+            _mockLogger.Object,
+            _mockRepository.Object,
+            _mockUserServiceClient.Object);
     }
 
     [TestMethod]

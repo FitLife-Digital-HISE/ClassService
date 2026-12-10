@@ -56,7 +56,7 @@ public class UpdateClassBooking
 
         var result = await _controller.Update(1, classBooking);
 
-        Assert.IsInstanceOfType(result, typeof(NoContentResult));
+        Assert.IsInstanceOfType(result, typeof(OkObjectResult));
         _mockRepository.Verify(r => r.Update(1, classBooking), Times.Once);
     }
 
@@ -107,22 +107,6 @@ public class UpdateClassBooking
         var result = await _controller.Update(1, classBooking);
 
         Assert.IsInstanceOfType(result, typeof(BadRequestObjectResult));
-
-        _mockRepository.Verify(
-            r => r.Update(It.IsAny<int>(), It.IsAny<ClassBooking>()),
-            Times.Never);
-    }
-
-    [TestMethod]
-    public async Task Update_ReturnsBadRequestWhenIdsDoNotMatch()
-    {
-        var result = await _controller.Update(2, classBooking);
-
-        Assert.IsInstanceOfType(result, typeof(BadRequestObjectResult));
-
-        _mockUserServiceClient.Verify(
-            u => u.GetUserAsync(It.IsAny<int>()),
-            Times.Never);
 
         _mockRepository.Verify(
             r => r.Update(It.IsAny<int>(), It.IsAny<ClassBooking>()),

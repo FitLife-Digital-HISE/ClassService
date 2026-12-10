@@ -1,6 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Models;
+using Clients;
 using ClassService.Controllers;
 using ClassService.Repositories;
 using Moq;
@@ -11,6 +13,7 @@ namespace ClassServiceTests;
 public class CreateClass
 {
     private Mock<IClassRepository> _mockRepository;
+    private Mock<IUserServiceClient> _mockUserServiceClient;
     private Mock<ILogger<ClassController>> _mockLogger;
     private ClassController _controller;
 
@@ -28,35 +31,117 @@ public class CreateClass
         2
     );
 
+    private User coach = new User(
+        2,
+        "Peter Jensen",
+        "peter@test.dk",
+        "12345678",
+        "hashedpassword",
+        Roles.Coach
+    );
+
     [TestInitialize]
     public void Setup()
     {
         _mockRepository = new Mock<IClassRepository>();
+        _mockUserServiceClient = new Mock<IUserServiceClient>();
         _mockLogger = new Mock<ILogger<ClassController>>();
-        _controller = new ClassController(_mockLogger.Object, _mockRepository.Object);
+
+        _controller = new ClassController(
+            _mockLogger.Object,
+            _mockRepository.Object,
+            _mockUserServiceClient.Object
+        );
     }
 
     [TestMethod]
     public async Task Create_ReturnsOk()
     {
+        _mockUserServiceClient.Setup(u => u.GetUserAsync(classItem.CoachId))
+            .ReturnsAsync(coach);
+
         _mockRepository.Setup(r => r.Create(classItem))
             .ReturnsAsync(classItem);
 
         var result = await _controller.Create(classItem);
 
         Assert.IsInstanceOfType(result.Result, typeof(OkObjectResult));
+
+        _mockUserServiceClient.Verify(
+            u => u.GetUserAsync(classItem.CoachId), Times.Once);
+
         _mockRepository.Verify(r => r.Create(classItem), Times.Once);
     }
 
     [TestMethod]
-    public async Task Create_ReturnsInternalServerError()
+    public async Task Create_ReturnsNotFound_WhenCoachDoesNotExist()
     {
+        _mockUserServiceClient.Setup(u => u.GetUserAsync(classItem.CoachId))
+            .ReturnsAsync((User?)null);
+
+        var result = await _controller.Create(classItem);
+
+        Assert.IsInstanceOfType(result.Result, typeof(NotFoundObjectResult));
+
+        _mockRepository.Verify(r => r.Create(classItem), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Create_ReturnsBadRequest_WhenUserIsNotCoach()
+    {
+        var member = new User(
+            2,
+            "Maria Sørensen",
+            "maria@test.dk",
+            "12345678",
+            "hashedpassword",
+            Roles.Member
+        );
+
+        _mockUserServiceClient.Setup(u => u.GetUserAsync(classItem.CoachId))
+            .ReturnsAsync(member);
+
+        var result = await _controller.Create(classItem);
+
+        Assert.IsInstanceOfType(result.Result, typeof(BadRequestObjectResult));
+
+        _mockRepository.Verify(r => r.Create(classItem), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Create_ReturnsInternalServerError_WhenRepositoryFails()
+    {
+        _mockUserServiceClient.Setup(u => u.GetUserAsync(classItem.CoachId))
+            .ReturnsAsync(coach);
+
         _mockRepository.Setup(r => r.Create(classItem))
             .ThrowsAsync(new Exception());
 
         var result = await _controller.Create(classItem);
 
         Assert.IsInstanceOfType(result.Result, typeof(StatusCodeResult));
-        Assert.AreEqual(500, ((StatusCodeResult)result.Result!).StatusCode);
+
+        Assert.AreEqual(
+            500,
+            ((StatusCodeResult)result.Result!).StatusCode
+        );
+    }
+
+    [TestMethod]
+    public async Task Create_ReturnsInternalServerError_WhenUserServiceFails()
+    {
+        _mockUserServiceClient.Setup(u => u.GetUserAsync(classItem.CoachId))
+            .ThrowsAsync(new Exception());
+
+        var result = await _controller.Create(classItem);
+
+        Assert.IsInstanceOfType(result.Result, typeof(StatusCodeResult));
+
+        Assert.AreEqual(
+            500,
+            ((StatusCodeResult)result.Result!).StatusCode
+        );
+
+        _mockRepository.Verify(r => r.Create(classItem), Times.Never);
     }
 }
