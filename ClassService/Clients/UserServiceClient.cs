@@ -1,16 +1,20 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Json.Schema;
 namespace Clients;
 public class UserServiceClient : IUserServiceClient
 {
     private readonly HttpClient _httpClient;
     private readonly ILogger<UserServiceClient> _logger;
-    private readonly JsonSchema _userSchema;
+    private static readonly JsonSchema _userSchema = LoadUserSchema();
     public UserServiceClient(HttpClient httpClient,ILogger<UserServiceClient> logger)
     {
         _httpClient = httpClient;
         _logger = logger;
-        
+    }
+    
+    private static JsonSchema LoadUserSchema()
+    {
         var schemaPath = Path.Combine(
             AppContext.BaseDirectory,
             "Schemas",
@@ -20,8 +24,8 @@ public class UserServiceClient : IUserServiceClient
 
         using var schemaDocument = JsonDocument.Parse(schemaJson);
 
-        _userSchema = JsonSchema.Build(
-            schemaDocument.RootElement,
+        return JsonSchema.Build(
+            schemaDocument.RootElement.Clone(),
             new BuildOptions
             {
                 Dialect = Dialect.Draft07
@@ -36,7 +40,12 @@ public class UserServiceClient : IUserServiceClient
                 userId);
 
             var response = await _httpClient.GetAsync($"user/{userId}");
-
+            
+            _logger.LogInformation(
+                "UserService request: {Url}, Status: {StatusCode}",
+                response.RequestMessage?.RequestUri,
+                response.StatusCode);
+            
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
                 _logger.LogInformation(
@@ -70,7 +79,8 @@ public class UserServiceClient : IUserServiceClient
                 json,
                 new JsonSerializerOptions
                 {
-                    PropertyNameCaseInsensitive = true
+                    PropertyNameCaseInsensitive = true,
+                    Converters = { new JsonStringEnumConverter()}
                 });
 
             _logger.LogInformation(
