@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Models;
 using ClassService.Repositories;
+using Clients;
 
 namespace ClassService.Controllers;
 
@@ -11,13 +12,16 @@ public class ClassController : ControllerBase
 {
     private readonly ILogger<ClassController> _logger;
     private readonly IClassRepository _classRepository;
+    private readonly IUserServiceClient _userServiceClient;
 
     public ClassController(
         ILogger<ClassController> logger,
-        IClassRepository classRepository)
+        IClassRepository classRepository,
+        IUserServiceClient userServiceClient)
     {
         _logger = logger;
         _classRepository = classRepository;
+        _userServiceClient = userServiceClient;
     }
 
     [HttpGet("version")]
@@ -97,7 +101,28 @@ public class ClassController : ControllerBase
     {
         try
         {
+            var coach = await _userServiceClient.GetUserAsync(classItem.CoachId);
+
+            if (coach == null)
+            {
+                _logger.LogInformation(
+                    "Coach with ID {CoachId} was not found",
+                    classItem.CoachId);
+
+                return NotFound("Coach does not exist");
+            }
+
+            if (coach.Role != Roles.Coach)
+            {
+                _logger.LogInformation(
+                    "User with ID {CoachId} is not a coach",
+                    classItem.CoachId);
+
+                return BadRequest("User is not a coach");
+            }
+
             var createdClass = await _classRepository.Create(classItem);
+
             return Ok(createdClass);
         }
         catch (Exception ex)
@@ -110,13 +135,28 @@ public class ClassController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, Class classItem)
     {
-        if (id != classItem.Id)
-        {
-            return BadRequest("ID does not match");
-        }
-
         try
         {
+            var coach = await _userServiceClient.GetUserAsync(classItem.CoachId);
+            
+            if (coach == null)
+            {
+                _logger.LogInformation(
+                    "Coach with ID {CoachId} was not found",
+                    classItem.CoachId);
+
+                return NotFound("Coach does not exist");
+            }
+
+            if (coach.Role != Roles.Coach)
+            {
+                _logger.LogInformation(
+                    "User with ID {CoachId} is not a coach",
+                    classItem.CoachId);
+
+                return BadRequest("User is not a coach");
+            }
+
             var updatedClass = await _classRepository.Update(id, classItem);
 
             if (updatedClass == null)
@@ -124,12 +164,12 @@ public class ClassController : ControllerBase
                 return NotFound();
             }
 
-            return NoContent();
+            return Ok(updatedClass);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating class with ID {Id}", id);
-            return BadRequest();
+            return StatusCode(500);
         }
     }
 
