@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json.Serialization;
 using Clients;
 using ClassService.Repositories;
 using NLog;
@@ -5,6 +7,8 @@ using NLog;
 using NLog.Web;
 using Scalar.AspNetCore;
 using ClassService.Messaging;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 var logger = NLog.LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
 logger.Debug("start ClassService");
@@ -24,12 +28,32 @@ try
     builder.Services.AddScoped<IClassRepository, ClassRepository>();
     builder.Services.AddScoped<IClassBookingRepository, ClassBookingRepository>();
 
+    string mySecret = builder.Configuration["Secret"] ?? "none";
+    string myIssuer = builder.Configuration["Issuer"] ?? "none";
+    builder.Services
+        .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options =>
+        {
+            options.TokenValidationParameters = new TokenValidationParameters()
+            {
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                ValidIssuer = myIssuer,
+                ValidAudience = "http://localhost",
+                IssuerSigningKey =
+                    new SymmetricSecurityKey(Encoding.UTF8.GetBytes(mySecret))
+            };
+        });
+    
     builder.Services.AddOpenApi();
 
     builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(client =>
     {
         client.BaseAddress = new Uri(builder.Configuration["UserService:BaseUrl"]!);
     });
+    
 
     builder.Logging.ClearProviders();
     builder.Logging.AddConsole();
@@ -51,6 +75,7 @@ try
 
     app.UseHttpsRedirection();
 
+    app.UseAuthentication();
     app.UseAuthorization();
 
     app.MapControllers();

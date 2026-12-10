@@ -72,16 +72,27 @@ public class ClassRepository : IClassRepository
     {
         try
         {
-            var result = await _classes.ReplaceOneAsync(
-                existing => existing.Id == id,
-                classItem);
+            var filter = Builders<Class>.Filter.Eq(c => c.Id, id);
+            Class? existingClass = await _classes.Find(filter).FirstOrDefaultAsync();
 
-            if (result.MatchedCount == 0)
+            if (existingClass == null)
             {
                 return null;
             }
 
-            return classItem;
+            existingClass.Title = classItem.Title;
+            existingClass.Description = classItem.Description;
+            existingClass.Capacity = classItem.Capacity;
+            existingClass.Participants = classItem.Participants;
+            existingClass.Start = classItem.Start;
+            existingClass.End = classItem.End;
+            existingClass.Category = classItem.Category;
+            existingClass.Location = classItem.Location;
+            existingClass.Studio = classItem.Studio;
+            existingClass.CoachId = classItem.CoachId;
+
+            await _classes.ReplaceOneAsync(filter, existingClass);
+            return existingClass;
         }
         catch (Exception ex)
         {

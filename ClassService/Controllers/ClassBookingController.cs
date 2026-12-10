@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Models;
 using ClassService.Repositories;
+using Microsoft.AspNetCore.Authorization;
 using Clients;
 
 namespace ClassService.Controllers;
@@ -62,6 +63,7 @@ public class ClassBookingController : ControllerBase
 
 
     [HttpGet("{id:int}")]
+    [Authorize]
     public async Task<ActionResult<ClassBooking>> GetById(int id)
     {
         try
@@ -83,6 +85,7 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize]
     public async Task<ActionResult<List<ClassBooking>>> GetAll()
     {
         try
@@ -98,6 +101,7 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize]
     public async Task<ActionResult<ClassBooking>> Create(ClassBooking classBooking)
     {
         try
@@ -137,6 +141,7 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize]
     public async Task<IActionResult> Update(int id, ClassBooking classBooking)
     {
         try
@@ -172,6 +177,7 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize]
     public async Task<IActionResult> Delete(int id)
     {
         try

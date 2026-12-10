@@ -16,12 +16,7 @@ public class DeleteClassBooking
     private ClassBookingController _controller;
     private Mock<IUserServiceClient> _mockUserServiceClient;
 
-    private ClassBooking classBooking = new ClassBooking(
-        1,
-        BookingStatus.Booked,
-        1,
-        2
-    );
+    private ClassBooking classBooking = new ClassBooking(1, ClassBooking.BookingStatus.Booked, 1, 2);
 
     [TestInitialize]
     public void Setup()

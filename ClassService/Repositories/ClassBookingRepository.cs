@@ -72,16 +72,20 @@ public class ClassBookingRepository : IClassBookingRepository
     {
         try
         {
-            var result = await _classBookings.ReplaceOneAsync(
-                existing => existing.Id == id,
-                classBooking);
+            var filter = Builders<ClassBooking>.Filter.Eq(c => c.Id, id);
+            ClassBooking? existingClassBooking = await _classBookings.Find(filter).FirstOrDefaultAsync();
 
-            if (result.MatchedCount == 0)
+            if (existingClassBooking == null)
             {
                 return null;
             }
 
-            return classBooking;
+            existingClassBooking.Status = classBooking.Status;
+            existingClassBooking.ClassId = classBooking.ClassId;
+            existingClassBooking.MemberId = classBooking.MemberId;
+
+            await _classBookings.ReplaceOneAsync(filter, existingClassBooking);
+            return existingClassBooking;
         }
         catch (Exception ex)
         {

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Models;
 using ClassService.Repositories;
+using Microsoft.AspNetCore.Authorization;
 using Clients;
 
 namespace ClassService.Controllers;
@@ -61,6 +62,7 @@ public class ClassController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize]
     public async Task<ActionResult<Class>> GetById(int id)
     {
         try
@@ -82,6 +84,7 @@ public class ClassController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize]
     public async Task<ActionResult<List<Class>>> GetAll()
     {
         try
@@ -97,6 +100,7 @@ public class ClassController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize]
     public async Task<ActionResult<Class>> Create(Class classItem)
     {
         try
@@ -122,7 +126,6 @@ public class ClassController : ControllerBase
             }
 
             var createdClass = await _classRepository.Create(classItem);
-
             return Ok(createdClass);
         }
         catch (Exception ex)
@@ -133,6 +136,7 @@ public class ClassController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize]
     public async Task<IActionResult> Update(int id, Class classItem)
     {
         try
@@ -174,6 +178,7 @@ public class ClassController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize]
     public async Task<IActionResult> Delete(int id)
     {
         try
