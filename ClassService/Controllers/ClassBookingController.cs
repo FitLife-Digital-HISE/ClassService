@@ -13,15 +13,18 @@ public class ClassBookingController : ControllerBase
 {
     private readonly ILogger<ClassBookingController> _logger;
     private readonly IClassBookingRepository _classBookingRepository;
+    private readonly IClassRepository _classRepository;
     private readonly IUserServiceClient _userServiceClient;
 
     public ClassBookingController(
         ILogger<ClassBookingController> logger,
         IClassBookingRepository classBookingRepository,
+        IClassRepository classRepository,
         IUserServiceClient userServiceClient)
     {
         _logger = logger;
         _classBookingRepository = classBookingRepository;
+        _classRepository = classRepository;
         _userServiceClient = userServiceClient;
     }
     
@@ -125,6 +128,17 @@ public class ClassBookingController : ControllerBase
 
                 return BadRequest("User is not a member");
             }
+            
+            var classItem = await _classRepository.GetById(classBooking.ClassId);
+
+            if (classItem == null)
+            {
+                _logger.LogError(
+                    "Cannot create booking. Class with ID {ClassId} does not exist",
+                    classBooking.ClassId);
+
+                return NotFound("Class does not exist");
+            }
             var createdBooking = await _classBookingRepository.Create(classBooking);
             
             _logger.LogInformation(
@@ -158,6 +172,17 @@ public class ClassBookingController : ControllerBase
             {
                 _logger.LogInformation("User with ID {MemberId} is not a member", classBooking.MemberId);
                 return BadRequest("User is not a member");
+            }
+            
+            var classItem = await _classRepository.GetById(classBooking.ClassId);
+
+            if (classItem == null)
+            {
+                _logger.LogError(
+                    "Cannot update booking. Class with ID {ClassId} does not exist",
+                    classBooking.ClassId);
+
+                return NotFound("Class does not exist");
             }
             var updatedBooking = await _classBookingRepository.Update(id, classBooking);
 
