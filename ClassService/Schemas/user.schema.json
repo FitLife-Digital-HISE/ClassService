@@ -5,7 +5,7 @@
   "description": "A user in FitLife Digital, either a member or a coach",
   "type": "object",
   "properties": {
-    "userId": {
+    "id": {
       "type": "integer",
       "description": "Unique identifier of the user"
     },
@@ -37,7 +37,7 @@
     }
   },
   "required": [
-    "userId",
+    "id",
     "name",
     "email",
     "telephone",
