@@ -139,11 +139,6 @@ public class ClassBookingController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, ClassBooking classBooking)
     {
-        if (id != classBooking.Id)
-        {
-            return BadRequest("ID does not match");
-        }
-
         try
         {
             var member = await _userServiceClient.GetUserAsync(classBooking.MemberId);
@@ -167,7 +162,7 @@ public class ClassBookingController : ControllerBase
                 return NotFound();
             }
             _logger.LogInformation("Successfully updated class booking with ID {Id}", id);
-            return NoContent();
+            return Ok(updatedBooking);
         }
         catch (Exception ex)
         {
