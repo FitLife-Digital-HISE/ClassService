@@ -8,14 +8,39 @@ using Scalar.AspNetCore;
 using ClassService.Messaging;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using VaultSharp;
+using VaultSharp.V1.AuthMethods;
+using VaultSharp.V1.AuthMethods.UserPass;
 
 var logger = NLog.LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
-logger.Debug("start ClassService");
+logger.Info("start ClassService");
 
 try
 {
+    DotNetEnv.Env.Load();
     var builder = WebApplication.CreateBuilder(args);
 
+    string vaultAddress = Environment.GetEnvironmentVariable("VAULT_ADDRESS")!;
+    string vaultUsername = Environment.GetEnvironmentVariable("VAULT_USERNAME")!;
+    string vaultPassword = Environment.GetEnvironmentVariable("VAULT_PASSWORD")!;
+
+    IAuthMethodInfo authMethod = new UserPassAuthMethodInfo(vaultUsername, vaultPassword);
+    var vaultClientSettings = new VaultClientSettings(vaultAddress, authMethod)
+    {
+        Namespace = null,
+    };
+    IVaultClient vaultClient = new VaultClient(vaultClientSettings);
+    var vaultSecret = await vaultClient.V1.Secrets.KeyValue.V2
+        .ReadSecretAsync("fitlife", mountPoint: "secret");
+    
+//from vault
+    string mySecret = vaultSecret.Data.Data["Secret"].ToString()!;
+    string myIssuer = vaultSecret.Data.Data["Issuer"].ToString()!;
+    
+// to application
+    builder.Configuration["Secret"] = mySecret;
+    builder.Configuration["Issuer"] = myIssuer;
+    
     // Add services to the container.
 
     builder.Services.AddControllers()
@@ -27,8 +52,7 @@ try
     builder.Services.AddScoped<IClassRepository, ClassRepository>();
     builder.Services.AddScoped<IClassBookingRepository, ClassBookingRepository>();
 
-    string mySecret = builder.Configuration["Secret"] ?? "none";
-    string myIssuer = builder.Configuration["Issuer"] ?? "none";
+
     builder.Services
         .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         .AddJwtBearer(options =>
