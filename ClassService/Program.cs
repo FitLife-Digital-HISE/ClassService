@@ -22,7 +22,7 @@ try
         .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(
-            new System.Text.Json.Serialization.JsonStringEnumConverter());
+            new JsonStringEnumConverter());
     });
     builder.Services.AddScoped<IClassRepository, ClassRepository>();
     builder.Services.AddScoped<IClassBookingRepository, ClassBookingRepository>();
