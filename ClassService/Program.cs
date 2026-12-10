@@ -71,11 +71,14 @@ try
         });
     
     builder.Services.AddOpenApi();
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddTransient<AuthForwardingHandler>();
 
     builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(client =>
     {
         client.BaseAddress = new Uri(builder.Configuration["UserService:BaseUrl"]!);
-    });
+    }).AddHttpMessageHandler<AuthForwardingHandler>();
+
     
 
     builder.Logging.ClearProviders();
