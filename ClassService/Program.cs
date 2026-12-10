@@ -15,31 +15,24 @@ try
 
     // Add services to the container.
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers()
+        .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(
+            new System.Text.Json.Serialization.JsonStringEnumConverter());
+    });
     builder.Services.AddScoped<IClassRepository, ClassRepository>();
     builder.Services.AddScoped<IClassBookingRepository, ClassBookingRepository>();
 
     builder.Services.AddOpenApi();
 
-    builder.Services.AddHttpClient<UserServiceClient>(client =>
+    builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(client =>
     {
-        // PORT-nr.tilpasses til UserService
-        client.BaseAddress = new Uri("https://localhost:5003/");
+        client.BaseAddress = new Uri(builder.Configuration["UserService:BaseUrl"]!);
     });
-
-    // Configure MongoDB (temporarily disabled)
-    /*
-    builder.Services.AddSingleton<IMongoDatabase>(sp =>
-    {
-        var client = new MongoClient(
-            builder.Configuration["MongoDb:ConnectionString"]);
-
-        return client.GetDatabase(
-            builder.Configuration["MongoDb:DatabaseName"]);
-    });
-    */
 
     builder.Logging.ClearProviders();
+    builder.Logging.AddConsole();
     builder.Host.UseNLog();
 
     builder.Services.AddSingleton<RabbitMqConnection>();
