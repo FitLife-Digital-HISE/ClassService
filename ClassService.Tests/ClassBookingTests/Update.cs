@@ -19,7 +19,7 @@ public class UpdateClassBooking
 
     private ClassBooking classBooking = new ClassBooking(
         1,
-        BookingStatus.Booked,
+        ClassBooking.BookingStatus.Booked,
         1,
         2
     );

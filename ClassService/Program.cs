@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 using Clients;
 using ClassService.Repositories;
 using NLog;
-//using MongoDB.Driver;
 using NLog.Web;
 using Scalar.AspNetCore;
 using ClassService.Messaging;
