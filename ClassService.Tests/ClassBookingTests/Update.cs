@@ -13,6 +13,7 @@ namespace ClassServiceTests;
 public class UpdateClassBooking
 {
     private Mock<IClassBookingRepository> _mockRepository;
+    private Mock<IClassRepository> _mockClassRepository;
     private Mock<ILogger<ClassBookingController>> _mockLogger;
     private Mock<IUserServiceClient> _mockUserServiceClient;
     private ClassBookingController _controller;
@@ -32,17 +33,32 @@ public class UpdateClassBooking
         "hashedpassword",
         Roles.Member
     );
+    private Class classItem = new Class(
+        2,
+        "Strength Training",
+        "Upper body workout",
+        20,
+        5,
+        new DateTime(2026, 12, 10, 10, 0, 0),
+        new DateTime(2026, 12, 10, 11, 0, 0),
+        "Strength",
+        "Aarhus",
+        "Studio 1",
+        3
+    );
 
     [TestInitialize]
     public void Setup()
     {
         _mockRepository = new Mock<IClassBookingRepository>();
+        _mockClassRepository = new Mock<IClassRepository>();
         _mockLogger = new Mock<ILogger<ClassBookingController>>();
         _mockUserServiceClient = new Mock<IUserServiceClient>();
 
         _controller = new ClassBookingController(
             _mockLogger.Object,
             _mockRepository.Object,
+            _mockClassRepository.Object,
             _mockUserServiceClient.Object);
     }
 
@@ -51,6 +67,9 @@ public class UpdateClassBooking
     {
         _mockUserServiceClient.Setup(u => u.GetUserAsync(classBooking.MemberId))
             .ReturnsAsync(member);
+        
+        _mockClassRepository.Setup(r => r.GetById(classBooking.ClassId))
+            .ReturnsAsync(classItem);
 
         _mockRepository.Setup(r => r.Update(1, classBooking))
             .ReturnsAsync(classBooking);
@@ -66,6 +85,9 @@ public class UpdateClassBooking
     {
         _mockUserServiceClient.Setup(u => u.GetUserAsync(classBooking.MemberId))
             .ReturnsAsync(member);
+        
+        _mockClassRepository.Setup(r => r.GetById(classBooking.ClassId))
+            .ReturnsAsync(classItem);
 
         _mockRepository.Setup(r => r.Update(1, classBooking))
             .ReturnsAsync((ClassBooking?)null);
@@ -119,6 +141,9 @@ public class UpdateClassBooking
     {
         _mockUserServiceClient.Setup(u => u.GetUserAsync(classBooking.MemberId))
             .ReturnsAsync(member);
+        
+        _mockClassRepository.Setup(r => r.GetById(classBooking.ClassId))
+            .ReturnsAsync(classItem);
 
         _mockRepository.Setup(r => r.Update(1, classBooking))
             .ThrowsAsync(new Exception());

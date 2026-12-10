@@ -12,6 +12,7 @@ namespace ClassServiceTests;
 public class DeleteClassBooking
 {
     private Mock<IClassBookingRepository> _mockRepository;
+    private Mock<IClassRepository> _mockClassRepository;
     private Mock<ILogger<ClassBookingController>> _mockLogger;
     private ClassBookingController _controller;
     private Mock<IUserServiceClient> _mockUserServiceClient;
@@ -22,13 +23,16 @@ public class DeleteClassBooking
     public void Setup()
     {
         _mockRepository = new Mock<IClassBookingRepository>();
+        _mockClassRepository = new Mock<IClassRepository>();
         _mockLogger = new Mock<ILogger<ClassBookingController>>();
         _mockUserServiceClient = new Mock<IUserServiceClient>();
 
         _controller = new ClassBookingController(
             _mockLogger.Object,
             _mockRepository.Object,
-            _mockUserServiceClient.Object);
+            _mockClassRepository.Object,
+            _mockUserServiceClient.Object
+        );
     }
 
     [TestMethod]
