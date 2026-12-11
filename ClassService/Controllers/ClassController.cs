@@ -100,11 +100,19 @@ public class ClassController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Roles = "Coach")]
     public async Task<ActionResult<Class>> Create(Class classItem)
     {
         try
         {
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
+            {
+                return Forbid();
+            }
+
+            classItem.CoachId = coachId;
+            classItem.Participants = 0;
+            
             var coach = await _userServiceClient.GetUserAsync(classItem.CoachId);
 
             if (coach == null)
@@ -136,11 +144,36 @@ public class ClassController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize]
+    [Authorize(Roles = "Coach")]
     public async Task<IActionResult> Update(int id, Class classItem)
     {
         try
         {
+            if (id != classItem.Id)
+            {
+                return BadRequest("Class ID mismatch");
+            }
+            
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
+            {
+                return Forbid();
+            }
+
+            var existingClass = await _classRepository.GetById(id);
+
+            if (existingClass == null)
+            {
+                return NotFound();
+            }
+
+            if (existingClass.CoachId != coachId)
+            {
+                return Forbid();
+            }
+
+            classItem.CoachId = existingClass.CoachId;
+            classItem.Participants = existingClass.Participants;
+            
             var coach = await _userServiceClient.GetUserAsync(classItem.CoachId);
             
             if (coach == null)
@@ -178,11 +211,28 @@ public class ClassController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize]
+    [Authorize(Roles = "Coach")]
     public async Task<IActionResult> Delete(int id)
     {
         try
         {
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
+            {
+                return Forbid();
+            }
+
+            var existingClass = await _classRepository.GetById(id);
+
+            if (existingClass == null)
+            {
+                return NotFound();
+            }
+
+            if (existingClass.CoachId != coachId)
+            {
+                return Forbid();
+            }
+            
             var deletedClass = await _classRepository.Delete(id);
 
             if (deletedClass == null)
