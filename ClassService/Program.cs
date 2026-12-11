@@ -49,6 +49,18 @@ try
 
     builder.Configuration["MongoDb:ConnectionString"] = mongoConnectionString;
     
+    //Get RabbitMQ secret from vault
+    var rabbitSecret = await vaultClient.V1.Secrets.KeyValue.V2
+        .ReadSecretAsync("rabbitmq", mountPoint: "secret");
+
+    string rabbitUsername =
+        rabbitSecret.Data.Data["Username"].ToString()!;
+
+    string rabbitPassword =
+        rabbitSecret.Data.Data["Password"].ToString()!;
+
+    builder.Configuration["RabbitMQ:UserName"] = rabbitUsername;
+    builder.Configuration["RabbitMQ:Password"] = rabbitPassword;
     // Add services to the container.
 
     builder.Services.AddControllers()
