@@ -41,6 +41,15 @@ try
     builder.Configuration["Secret"] = mySecret;
     builder.Configuration["Issuer"] = myIssuer;
     
+    // Get MongoDB connection string from Vault
+    var mongoSecret = await vaultClient.V1.Secrets.KeyValue.V2
+        .ReadSecretAsync("mongodb", mountPoint: "secret");
+
+    string mongoConnectionString =
+        mongoSecret.Data.Data["ConnectionString"].ToString()!;
+
+    builder.Configuration["MongoDb:ConnectionString"] = mongoConnectionString;
+    
     // Add services to the container.
 
     builder.Services.AddControllers()
