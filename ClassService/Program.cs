@@ -30,8 +30,7 @@ try
         Namespace = null,
     };
     IVaultClient vaultClient = new VaultClient(vaultClientSettings);
-    var vaultSecret = await vaultClient.V1.Secrets.KeyValue.V2
-        .ReadSecretAsync("fitlife", mountPoint: "secret");
+    var vaultSecret = await vaultClient.V1.Secrets.KeyValue.V2.ReadSecretAsync("fitlife", mountPoint: "secret");
     
 //from vault
     string mySecret = vaultSecret.Data.Data["Secret"].ToString()!;
