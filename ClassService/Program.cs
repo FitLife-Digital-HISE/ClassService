@@ -54,10 +54,10 @@ try
         .ReadSecretAsync("rabbitmq", mountPoint: "secret");
 
     string rabbitUsername =
-        rabbitSecret.Data.Data["username"].ToString()!;
+        rabbitSecret.Data.Data["Username"].ToString()!;
 
     string rabbitPassword =
-        rabbitSecret.Data.Data["password"].ToString()!;
+        rabbitSecret.Data.Data["Password"].ToString()!;
 
     builder.Configuration["RabbitMQ:UserName"] = rabbitUsername;
     builder.Configuration["RabbitMQ:Password"] = rabbitPassword;
