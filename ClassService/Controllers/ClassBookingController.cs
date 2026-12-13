@@ -66,16 +66,26 @@ public class ClassBookingController : ControllerBase
 
 
     [HttpGet("{id:int}")]
-    [Authorize]
+    [Authorize(Roles = "Member")]
     public async Task<ActionResult<ClassBooking>> GetById(int id)
     {
         try
         {
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
+            {
+                return Forbid();
+            }
+            
             var classBooking = await _classBookingRepository.GetById(id);
 
             if (classBooking == null)
             {
                 return NotFound();
+            }
+            
+            if (classBooking.MemberId != memberId)
+            {
+                return Forbid();
             }
 
             return Ok(classBooking);
@@ -88,13 +98,23 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize]
+    [Authorize(Roles = "Member")]
     public async Task<ActionResult<List<ClassBooking>>> GetAll()
     {
         try
         {
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
+            {
+                return Forbid();
+            }
+            
             var classBookings = await _classBookingRepository.GetAll();
-            return Ok(classBookings);
+
+            var memberBookings = classBookings
+                .Where(b => b.MemberId == memberId)
+                .ToList();
+
+            return Ok(memberBookings);
         }
         catch (Exception ex)
         {
@@ -104,11 +124,19 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Roles = "Member")]
     public async Task<ActionResult<ClassBooking>> Create(ClassBooking classBooking)
     {
         try
         {
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
+            {
+                return Forbid();
+            }
+
+            classBooking.MemberId = memberId;
+            classBooking.Status = ClassBooking.BookingStatus.Booked;
+            
             var member = await _userServiceClient.GetUserAsync(classBooking.MemberId);
 
             if (member == null)
@@ -139,7 +167,28 @@ public class ClassBookingController : ControllerBase
 
                 return NotFound("Class does not exist");
             }
+            
+            var bookings = await _classBookingRepository.GetAll();
+
+            if (bookings.Any(b =>
+                    b.MemberId == memberId &&
+                    b.ClassId == classBooking.ClassId &&
+                    b.Status == ClassBooking.BookingStatus.Booked))
+            {
+                return BadRequest("You have already booked this class");
+            }
+            
+            var participantCount = bookings.Count(b =>
+                b.ClassId == classBooking.ClassId &&
+                b.Status == ClassBooking.BookingStatus.Booked);
+
+            if (participantCount >= classItem.Capacity)
+            {
+                return BadRequest("Class is fully booked");
+            }
+            
             var createdBooking = await _classBookingRepository.Create(classBooking);
+            
             
             _logger.LogInformation(
                 "Class booking created successfully for member with ID {MemberId}",
@@ -155,11 +204,43 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize]
+    [Authorize(Roles = "Member")]
     public async Task<IActionResult> Update(int id, ClassBooking classBooking)
     {
         try
         {
+            if (id != classBooking.Id)
+            {
+                return BadRequest("Booking ID mismatch");
+            }
+
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
+            {
+                return Forbid();
+            }
+
+            var existingBooking = await _classBookingRepository.GetById(id);
+
+            if (existingBooking == null)
+            {
+                return NotFound();
+            }
+
+            if (existingBooking.MemberId != memberId)
+            {
+                return Forbid();
+            }
+            
+            // Protect the original member and class IDs
+            classBooking.MemberId = existingBooking.MemberId;
+            classBooking.ClassId = existingBooking.ClassId;
+            
+            // Only allow cancellation
+            if (classBooking.Status != ClassBooking.BookingStatus.Cancelled)
+            {
+                return BadRequest("Only cancellation is allowed");
+            }
+            
             var member = await _userServiceClient.GetUserAsync(classBooking.MemberId);
 
             if (member == null)
@@ -202,11 +283,28 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize]
+    [Authorize(Roles = "Member")]
     public async Task<IActionResult> Delete(int id)
     {
         try
         {
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
+            {
+                return Forbid();
+            }
+
+            var existingBooking = await _classBookingRepository.GetById(id);
+
+            if (existingBooking == null)
+            {
+                return NotFound();
+            }
+
+            if (existingBooking.MemberId != memberId)
+            {
+                return Forbid();
+            }
+            
             var deletedBooking = await _classBookingRepository.Delete(id);
 
             if (deletedBooking == null)
