@@ -5,6 +5,8 @@ using ClassService.Controllers;
 using ClassService.Repositories;
 using Clients;
 using Moq;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 
 namespace ClassServiceTests;
 
@@ -34,6 +36,25 @@ public class DeleteClass
             _mockLogger.Object,
             _mockRepository.Object,
             _mockUserServiceClient.Object);
+        
+        var claims = new[]
+        {
+            new Claim("UserId", "2"),
+            new Claim(ClaimTypes.Role, "Coach")
+        };
+
+        var identity = new ClaimsIdentity(claims, "TestAuth");
+
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(identity)
+            }
+        };
+
+        _mockRepository.Setup(r => r.GetById(1))
+            .ReturnsAsync(classItem);
     }
 
     [TestMethod]
@@ -51,12 +72,14 @@ public class DeleteClass
     [TestMethod]
     public async Task Delete_ReturnsNotFound()
     {
-        _mockRepository.Setup(r => r.Delete(1))
+        _mockRepository.Setup(r => r.GetById(1))
             .ReturnsAsync((Class?)null);
 
         var result = await _controller.Delete(1);
 
         Assert.IsInstanceOfType(result, typeof(NotFoundResult));
+
+        _mockRepository.Verify(r => r.Delete(1), Times.Never);
     }
 
     [TestMethod]
@@ -68,5 +91,19 @@ public class DeleteClass
         var result = await _controller.Delete(1);
 
         Assert.IsInstanceOfType(result, typeof(BadRequestResult));
+    }
+    
+    [TestMethod]
+    public async Task Delete_ReturnsForbidden_WhenCoachIsNotOwner()
+    {
+        classItem.CoachId = 3;
+
+        var result = await _controller.Delete(1);
+
+        Assert.IsInstanceOfType(result, typeof(ForbidResult));
+
+        _mockRepository.Verify(
+            r => r.Delete(1),
+            Times.Never);
     }
 }

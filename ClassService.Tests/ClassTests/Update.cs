@@ -6,6 +6,8 @@ using Clients;
 using ClassService.Controllers;
 using ClassService.Repositories;
 using Moq;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 
 namespace ClassServiceTests;
 
@@ -45,6 +47,25 @@ public class UpdateClass
             _mockRepository.Object,
             _mockUserServiceClient.Object
         );
+        
+        var claims = new[]
+        {
+            new Claim("UserId", "2"),
+            new Claim(ClaimTypes.Role, "Coach")
+        };
+
+        var identity = new ClaimsIdentity(claims, "TestAuth");
+
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(identity)
+            }
+        };
+
+        _mockRepository.Setup(r => r.GetById(1))
+            .ReturnsAsync(classItem);
     }
 
     [TestMethod]
@@ -69,14 +90,16 @@ public class UpdateClass
     [TestMethod]
     public async Task Update_ReturnsNotFound_WhenCoachDoesNotExist()
     {
-        _mockUserServiceClient.Setup(u => u.GetUserAsync(classItem.CoachId))
-            .ReturnsAsync((User?)null);
+        _mockRepository.Setup(r => r.GetById(1))
+            .ReturnsAsync((Class?)null);
 
         var result = await _controller.Update(1, classItem);
 
-        Assert.IsInstanceOfType(result, typeof(NotFoundObjectResult));
+        Assert.IsInstanceOfType(result, typeof(NotFoundResult));
 
-        _mockRepository.Verify(r => r.Update(1, classItem), Times.Never);
+        _mockRepository.Verify(
+            r => r.Update(It.IsAny<int>(), It.IsAny<Class>()),
+            Times.Never);
     }
 
     [TestMethod]
@@ -152,5 +175,47 @@ public class UpdateClass
         _mockRepository.Verify(
             r => r.Update(It.IsAny<int>(), It.IsAny<Class>()),
             Times.Never);
+    }
+    
+    [TestMethod]
+    public async Task Update_ReturnsForbidden_WhenCoachIsNotOwner()
+    {
+        classItem.CoachId = 3;
+
+        var result = await _controller.Update(1, classItem);
+
+        Assert.IsInstanceOfType(result, typeof(ForbidResult));
+
+        _mockRepository.Verify(
+            r => r.Update(It.IsAny<int>(), It.IsAny<Class>()),
+            Times.Never);
+    }
+    
+    [TestMethod]
+    public async Task Update_PreservesCoachIdAndParticipants()
+    {
+        var updatedClass = new Class(
+            1, "Updated Yoga", "Updated description", 25, 99,
+            new DateTime(2026, 12, 10, 10, 0, 0),
+            new DateTime(2026, 12, 10, 11, 0, 0),
+            "Fitness", "Aarhus", "Studio 1", 99
+        );
+
+        _mockUserServiceClient.Setup(u => u.GetUserAsync(2))
+            .ReturnsAsync(coach);
+
+        _mockRepository.Setup(r => r.Update(1, updatedClass))
+            .ReturnsAsync(updatedClass);
+
+        var result = await _controller.Update(1, updatedClass);
+
+        Assert.IsInstanceOfType(result, typeof(OkObjectResult));
+        Assert.AreEqual(2, updatedClass.CoachId);
+        Assert.AreEqual(5, updatedClass.Participants);
+        Assert.AreEqual(25, updatedClass.Capacity);
+
+        _mockRepository.Verify(
+            r => r.Update(1, updatedClass),
+            Times.Once);
     }
 }

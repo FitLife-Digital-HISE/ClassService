@@ -1,11 +1,12 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Models;
 using Clients;
 using ClassService.Controllers;
 using ClassService.Repositories;
 using Moq;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 
 namespace ClassServiceTests;
 
@@ -52,7 +53,24 @@ public class CreateClass
             _mockRepository.Object,
             _mockUserServiceClient.Object
         );
+        
+        var claims = new[]
+        {
+            new Claim("UserId", "2"),
+            new Claim(ClaimTypes.Role, "Coach")
+        };
+
+        var identity = new ClaimsIdentity(claims, "TestAuth");
+
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(identity)
+            }
+        };
     }
+    
 
     [TestMethod]
     public async Task Create_ReturnsOk()
@@ -143,5 +161,48 @@ public class CreateClass
         );
 
         _mockRepository.Verify(r => r.Create(classItem), Times.Never);
+    }
+    
+    [TestMethod]
+    public async Task Create_UsesAuthenticatedCoachId_AndResetsParticipants()
+    {
+        classItem.CoachId = 99;
+        classItem.Participants = 10;
+
+        _mockUserServiceClient.Setup(u => u.GetUserAsync(2))
+            .ReturnsAsync(coach);
+
+        _mockRepository.Setup(r => r.Create(classItem))
+            .ReturnsAsync(classItem);
+
+        var result = await _controller.Create(classItem);
+
+        Assert.IsInstanceOfType(result.Result, typeof(OkObjectResult));
+        Assert.AreEqual(2, classItem.CoachId);
+        Assert.AreEqual(0, classItem.Participants);
+
+        _mockRepository.Verify(r => r.Create(classItem), Times.Once);
+    }
+    
+    [TestMethod]
+    public async Task Create_ReturnsForbidden_WhenUserIdClaimIsMissing()
+    {
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.Role, "Coach")
+        };
+
+        var identity = new ClaimsIdentity(claims, "TestAuth");
+
+        _controller.ControllerContext.HttpContext.User =
+            new ClaimsPrincipal(identity);
+
+        var result = await _controller.Create(classItem);
+
+        Assert.IsInstanceOfType(result.Result, typeof(ForbidResult));
+
+        _mockRepository.Verify(
+            r => r.Create(It.IsAny<Class>()),
+            Times.Never);
     }
 }
