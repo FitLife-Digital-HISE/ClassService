@@ -218,4 +218,16 @@ public class UpdateClass
             r => r.Update(1, updatedClass),
             Times.Once);
     }
+    
+    [TestMethod]
+    public async Task Update_ReturnsBadRequest_WhenClassIdDoesNotMatch()
+    {
+        var result = await _controller.Update(99, classItem);
+
+        Assert.IsInstanceOfType(result, typeof(BadRequestObjectResult));
+
+        _mockRepository.Verify(
+            r => r.Update(It.IsAny<int>(), It.IsAny<Class>()),
+            Times.Never);
+    }
 }
