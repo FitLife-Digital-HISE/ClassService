@@ -152,10 +152,7 @@ public class ClassController : ControllerBase
     {
         try
         {
-            if (id != classItem.Id)
-            {
-                return BadRequest("Class ID mismatch");
-            }
+            classItem.Id = id;
             
             if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
             {

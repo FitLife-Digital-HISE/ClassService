@@ -213,10 +213,7 @@ public class ClassBookingController : ControllerBase
     {
         try
         {
-            if (id != classBooking.Id)
-            {
-                return BadRequest("Booking ID mismatch");
-            }
+            classBooking.Id = id;
 
             if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
             {
