@@ -1,4 +1,6 @@
 **/.dockerignore
+**/cert.pem
+**/key.pem
 **/.env
 **/.gitignore
 **/.project

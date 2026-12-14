@@ -481,5 +481,6 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-# Local Vault certificate
+# Local Vault certificates
 cert.pem
+key.pem
