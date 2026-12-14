@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Models;
@@ -6,6 +5,8 @@ using ClassService.Controllers;
 using ClassService.Repositories;
 using Clients;
 using Moq;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 
 namespace ClassServiceTests;
 
@@ -34,6 +35,22 @@ public class GetClassBooking
             _mockRepository.Object,
             _mockClassRepository.Object,
             _mockUserServiceClient.Object);
+        
+        var claims = new[]
+        {
+            new Claim("UserId", "2"),
+            new Claim(ClaimTypes.Role, "Member")
+        };
+
+        var identity = new ClaimsIdentity(claims, "TestAuth");
+
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(identity)
+            }
+        };
     }
 
     [TestMethod]
@@ -107,5 +124,51 @@ public class GetClassBooking
         var result = await _controller.GetAll();
 
         Assert.IsInstanceOfType(result.Result, typeof(BadRequestResult));
+    }
+    
+    [TestMethod]
+    public async Task GetById_ReturnsForbidden_WhenMemberIsNotOwner()
+    {
+        // Arrange
+        classBooking.MemberId = 3;
+
+        _mockRepository.Setup(r => r.GetById(1))
+            .ReturnsAsync(classBooking);
+
+        // Act
+        var result = await _controller.GetById(1);
+
+        // Assert
+        Assert.IsInstanceOfType(result.Result, typeof(ForbidResult));
+    }
+    
+    // Verifies that a member only receives their own bookings.
+    [TestMethod]
+    public async Task GetAll_ReturnsOnlyOwnBookings()
+    {
+        // Arrange
+        var otherBooking = new ClassBooking(
+            2, ClassBooking.BookingStatus.Booked, 1, 3);
+
+        var bookings = new List<ClassBooking>
+        {
+            classBooking,
+            otherBooking
+        };
+
+        _mockRepository.Setup(r => r.GetAll())
+            .ReturnsAsync(bookings);
+
+        // Act
+        var result = await _controller.GetAll();
+
+        // Assert
+        Assert.IsInstanceOfType(result.Result, typeof(OkObjectResult));
+
+        var okResult = (OkObjectResult)result.Result!;
+        var returnedBookings = (List<ClassBooking>)okResult.Value!;
+
+        Assert.AreEqual(1, returnedBookings.Count);
+        Assert.AreEqual(2, returnedBookings[0].MemberId);
     }
 }

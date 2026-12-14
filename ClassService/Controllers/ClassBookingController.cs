@@ -188,6 +188,7 @@ public class ClassBookingController : ControllerBase
             }
             
             var createdBooking = await _classBookingRepository.Create(classBooking);
+            await RefreshParticipantsAsync(createdBooking.ClassId);
             
             
             _logger.LogInformation(
@@ -272,6 +273,9 @@ public class ClassBookingController : ControllerBase
                 _logger.LogInformation("Class booking with ID {Id} was not found", id);
                 return NotFound();
             }
+            
+            await RefreshParticipantsAsync(updatedBooking.ClassId);
+            
             _logger.LogInformation("Successfully updated class booking with ID {Id}", id);
             return Ok(updatedBooking);
         }
@@ -311,6 +315,8 @@ public class ClassBookingController : ControllerBase
             {
                 return NotFound();
             }
+            
+            await RefreshParticipantsAsync(deletedBooking.ClassId);
 
             return NoContent();
         }
@@ -319,5 +325,17 @@ public class ClassBookingController : ControllerBase
             _logger.LogError(ex, "Error deleting class booking with ID {Id}", id);
             return BadRequest();
         }
+    }
+    
+    // Synchronizes the participant count with the active bookings.
+    private async Task RefreshParticipantsAsync(int classId)
+    {
+        var bookings = await _classBookingRepository.GetAll();
+
+        var participantCount = bookings.Count(b =>
+            b.ClassId == classId &&
+            b.Status == ClassBooking.BookingStatus.Booked);
+
+        await _classRepository.UpdateParticipants(classId, participantCount);
     }
 }

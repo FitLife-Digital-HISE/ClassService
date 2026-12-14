@@ -100,6 +100,24 @@ public class ClassRepository : IClassRepository
             throw;
         }
     }
+    
+    // Updates only the participant count without overwriting other class properties.
+    public async Task UpdateParticipants(int classId, int participants)
+    {
+        try
+        {
+            var filter = Builders<Class>.Filter.Eq(c => c.Id, classId);
+
+            var update = Builders<Class>.Update.Set(c => c.Participants, participants);
+
+            await _classes.UpdateOneAsync(filter, update);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error updating participants for class with ID {Id}", classId);
+            throw;
+        }
+    }
 
     public async Task<Class?> Delete(int id)
     {

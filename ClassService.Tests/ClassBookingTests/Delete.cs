@@ -5,6 +5,8 @@ using ClassService.Controllers;
 using ClassService.Repositories;
 using Clients;
 using Moq;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 
 namespace ClassServiceTests;
 
@@ -33,6 +35,28 @@ public class DeleteClassBooking
             _mockClassRepository.Object,
             _mockUserServiceClient.Object
         );
+        
+        var claims = new[]
+        {
+            new Claim("UserId", "2"),
+            new Claim(ClaimTypes.Role, "Member")
+        };
+
+        var identity = new ClaimsIdentity(claims, "TestAuth");
+
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(identity)
+            }
+        };
+        
+        _mockRepository.Setup(r => r.GetById(1))
+            .ReturnsAsync(classBooking);
+
+        _mockRepository.Setup(r => r.GetAll())
+            .ReturnsAsync(new List<ClassBooking>());
     }
 
     [TestMethod]
@@ -67,5 +91,41 @@ public class DeleteClassBooking
         var result = await _controller.Delete(1);
 
         Assert.IsInstanceOfType(result, typeof(BadRequestResult));
+    }
+    
+    [TestMethod]
+    public async Task Delete_UpdatesParticipantCount()
+    {
+        // Arrange
+        _mockRepository.Setup(r => r.Delete(1))
+            .ReturnsAsync(classBooking);
+
+        // Act
+        var result = await _controller.Delete(1);
+
+        // Assert
+        Assert.IsInstanceOfType(result, typeof(NoContentResult));
+
+        _mockClassRepository.Verify(
+            r => r.UpdateParticipants(1, 0),
+            Times.Once);
+    }
+    
+    [TestMethod]
+    public async Task Delete_ReturnsForbidden_WhenMemberIsNotOwner()
+    {
+        // Arrange
+        classBooking.MemberId = 3;
+
+        _mockRepository.Setup(r => r.GetById(1))
+            .ReturnsAsync(classBooking);
+
+        // Act
+        var result = await _controller.Delete(1);
+
+        // Assert
+        Assert.IsInstanceOfType(result, typeof(ForbidResult));
+
+        _mockRepository.Verify(r => r.Delete(1), Times.Never);
     }
 }

@@ -5,6 +5,8 @@ using Clients;
 using ClassService.Controllers;
 using ClassService.Repositories;
 using Moq;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 
 namespace ClassServiceTests;
 
@@ -33,7 +35,7 @@ public class CreateClassBooking
         Roles.Member
     );
     private Class classItem = new Class(
-        2,
+        1,
         "Strength Training",
         "Upper body workout",
         20,
@@ -60,6 +62,25 @@ public class CreateClassBooking
             _mockClassRepository.Object,
             _mockUserServiceClient.Object
         );
+        
+        var claims = new[]
+        {
+            new Claim("UserId", "2"),
+            new Claim(ClaimTypes.Role, "Member")
+        };
+
+        var identity = new ClaimsIdentity(claims, "TestAuth");
+
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(identity)
+            }
+        };
+        
+        _mockRepository.Setup(r => r.GetAll())
+            .ReturnsAsync(new List<ClassBooking>());
     }
 
     [TestMethod]
@@ -159,5 +180,86 @@ public class CreateClassBooking
         );
 
         _mockRepository.Verify(r => r.Create(classBooking), Times.Never);
+    }
+    
+    [TestMethod]
+    public async Task Create_ReturnsBadRequest_WhenAlreadyBooked()
+    {
+        // Arrange
+        _mockUserServiceClient.Setup(u => u.GetUserAsync(2))
+            .ReturnsAsync(member);
+
+        _mockClassRepository.Setup(r => r.GetById(1))
+            .ReturnsAsync(classItem);
+
+        _mockRepository.Setup(r => r.GetAll())
+            .ReturnsAsync(new List<ClassBooking> { classBooking });
+
+        // Act
+        var result = await _controller.Create(classBooking);
+
+        // Assert
+        Assert.IsInstanceOfType(result.Result, typeof(BadRequestObjectResult));
+
+        _mockRepository.Verify(
+            r => r.Create(It.IsAny<ClassBooking>()),
+            Times.Never);
+    }
+    
+    [TestMethod]
+    public async Task Create_ReturnsBadRequest_WhenClassIsFull()
+    {
+        // Arrange
+        classItem.Capacity = 1;
+
+        var existingBooking = new ClassBooking(
+            2, ClassBooking.BookingStatus.Booked, 1, 3);
+
+        _mockUserServiceClient.Setup(u => u.GetUserAsync(2))
+            .ReturnsAsync(member);
+
+        _mockClassRepository.Setup(r => r.GetById(1))
+            .ReturnsAsync(classItem);
+
+        _mockRepository.Setup(r => r.GetAll())
+            .ReturnsAsync(new List<ClassBooking> { existingBooking });
+
+        // Act
+        var result = await _controller.Create(classBooking);
+
+        // Assert
+        Assert.IsInstanceOfType(result.Result, typeof(BadRequestObjectResult));
+
+        _mockRepository.Verify(
+            r => r.Create(It.IsAny<ClassBooking>()),
+            Times.Never);
+    }
+    
+    [TestMethod]
+    public async Task Create_UpdatesParticipantCount()
+    {
+        // Arrange
+        _mockUserServiceClient.Setup(u => u.GetUserAsync(2))
+            .ReturnsAsync(member);
+
+        _mockClassRepository.Setup(r => r.GetById(1))
+            .ReturnsAsync(classItem);
+
+        _mockRepository.Setup(r => r.Create(classBooking))
+            .ReturnsAsync(classBooking);
+
+        _mockRepository.SetupSequence(r => r.GetAll())
+            .ReturnsAsync(new List<ClassBooking>())
+            .ReturnsAsync(new List<ClassBooking> { classBooking });
+
+        // Act
+        var result = await _controller.Create(classBooking);
+
+        // Assert
+        Assert.IsInstanceOfType(result.Result, typeof(OkObjectResult));
+
+        _mockClassRepository.Verify(
+            r => r.UpdateParticipants(1, 1),
+            Times.Once);
     }
 }
