@@ -1,25 +1,17 @@
-
 FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
-WORKDIR /app
+WORKDIR /src
 
 COPY . .
-
 RUN dotnet restore ClassService/ClassService.csproj
+RUN dotnet publish ClassService/ClassService.csproj -c Release -o /app
 
-RUN dotnet publish ClassService/ClassService.csproj -c Release -o /app/published-app --no-restore
-
-
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
 WORKDIR /app
 
 # Install certificate support
 RUN apk add --no-cache ca-certificates
 
-# Add Vault certificate as trusted certificate
-COPY cert.pem /usr/local/share/ca-certificates/vault.crt
-RUN update-ca-certificates
+COPY --from=build /app .
 
-# Copy published application
-COPY --from=build /app/published-app /app
-
-ENTRYPOINT ["dotnet", "/app/ClassService.dll"]
+EXPOSE 8080
+ENTRYPOINT ["sh", "-c", "update-ca-certificates && exec dotnet ClassService.dll"]
