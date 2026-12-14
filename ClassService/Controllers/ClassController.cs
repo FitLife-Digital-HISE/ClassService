@@ -100,7 +100,7 @@ public class ClassController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Coach")]
+    [Authorize(Roles = "Coach,Admin")]
     public async Task<ActionResult<Class>> Create(Class classItem)
     {
         try
@@ -110,7 +110,10 @@ public class ClassController : ControllerBase
                 return Forbid();
             }
 
-            classItem.CoachId = coachId;
+            if (!User.IsInRole("Admin"))
+            {
+                classItem.CoachId = coachId;
+            }
             classItem.Participants = 0;
             
             var coach = await _userServiceClient.GetUserAsync(classItem.CoachId);
@@ -144,7 +147,7 @@ public class ClassController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Coach")]
+    [Authorize(Roles = "Coach,Admin")]
     public async Task<IActionResult> Update(int id, Class classItem)
     {
         try
@@ -166,7 +169,7 @@ public class ClassController : ControllerBase
                 return NotFound();
             }
 
-            if (existingClass.CoachId != coachId)
+            if (!User.IsInRole("Admin") && existingClass.CoachId != coachId)
             {
                 return Forbid();
             }
@@ -211,7 +214,7 @@ public class ClassController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Coach")]
+    [Authorize(Roles = "Coach,Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         try
@@ -228,11 +231,11 @@ public class ClassController : ControllerBase
                 return NotFound();
             }
 
-            if (existingClass.CoachId != coachId)
+            if (!User.IsInRole("Admin") && existingClass.CoachId != coachId)
             {
                 return Forbid();
             }
-            
+
             var deletedClass = await _classRepository.Delete(id);
 
             if (deletedClass == null)

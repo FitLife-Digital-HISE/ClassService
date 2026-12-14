@@ -66,7 +66,7 @@ public class ClassBookingController : ControllerBase
 
 
     [HttpGet("{id:int}")]
-    [Authorize(Roles = "Member")]
+    [Authorize(Roles = "Member,Admin")]
     public async Task<ActionResult<ClassBooking>> GetById(int id)
     {
         try
@@ -83,7 +83,7 @@ public class ClassBookingController : ControllerBase
                 return NotFound();
             }
             
-            if (classBooking.MemberId != memberId)
+            if (!User.IsInRole("Admin") && classBooking.MemberId != memberId)
             {
                 return Forbid();
             }
@@ -98,7 +98,7 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "Member")]
+    [Authorize(Roles = "Member,Admin")]
     public async Task<ActionResult<List<ClassBooking>>> GetAll()
     {
         try
@@ -110,9 +110,9 @@ public class ClassBookingController : ControllerBase
             
             var classBookings = await _classBookingRepository.GetAll();
 
-            var memberBookings = classBookings
-                .Where(b => b.MemberId == memberId)
-                .ToList();
+            var memberBookings = User.IsInRole("Admin")
+                ? classBookings
+                : classBookings.Where(b => b.MemberId == memberId).ToList();
 
             return Ok(memberBookings);
         }
@@ -124,7 +124,7 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Member")]
+    [Authorize(Roles = "Member,Admin")]
     public async Task<ActionResult<ClassBooking>> Create(ClassBooking classBooking)
     {
         try
@@ -134,7 +134,10 @@ public class ClassBookingController : ControllerBase
                 return Forbid();
             }
 
-            classBooking.MemberId = memberId;
+            if (!User.IsInRole("Admin"))
+            {
+                classBooking.MemberId = memberId;
+            }
             classBooking.Status = ClassBooking.BookingStatus.Booked;
             
             var member = await _userServiceClient.GetUserAsync(classBooking.MemberId);
@@ -171,7 +174,7 @@ public class ClassBookingController : ControllerBase
             var bookings = await _classBookingRepository.GetAll();
 
             if (bookings.Any(b =>
-                    b.MemberId == memberId &&
+                    b.MemberId == classBooking.MemberId &&
                     b.ClassId == classBooking.ClassId &&
                     b.Status == ClassBooking.BookingStatus.Booked))
             {
@@ -205,7 +208,7 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Member")]
+    [Authorize(Roles = "Member,Admin")]
     public async Task<IActionResult> Update(int id, ClassBooking classBooking)
     {
         try
@@ -227,7 +230,7 @@ public class ClassBookingController : ControllerBase
                 return NotFound();
             }
 
-            if (existingBooking.MemberId != memberId)
+            if (!User.IsInRole("Admin") && existingBooking.MemberId != memberId)
             {
                 return Forbid();
             }
@@ -287,7 +290,7 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Member")]
+    [Authorize(Roles = "Member,Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         try
@@ -304,7 +307,7 @@ public class ClassBookingController : ControllerBase
                 return NotFound();
             }
 
-            if (existingBooking.MemberId != memberId)
+            if (!User.IsInRole("Admin") && existingBooking.MemberId != memberId)
             {
                 return Forbid();
             }

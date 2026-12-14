@@ -27,5 +27,6 @@ public class User
 public enum Roles
 {
     Coach,
-    Member
+    Member,
+    Admin
 }
