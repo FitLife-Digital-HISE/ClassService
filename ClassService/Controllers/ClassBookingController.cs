@@ -179,11 +179,6 @@ public class ClassBookingController : ControllerBase
                 return NotFound("Class does not exist");
             }
 
-            if (classItem.Start <= DateTime.UtcNow)
-            {
-                return BadRequest("Class has already started");
-            }
-
             List<ClassBooking> bookings = await _classBookingRepository.GetAll();
 
             if (bookings.Any(b => b.MemberId == classBooking.MemberId && b.ClassId == classBooking.ClassId && b.Status == ClassBooking.BookingStatus.Booked))
