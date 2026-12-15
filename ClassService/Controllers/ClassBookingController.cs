@@ -327,6 +327,82 @@ public class ClassBookingController : ControllerBase
         }
     }
     
+    [HttpGet("class/{classId:int}/participants")]
+    [Authorize(Roles = "Coach,Member,Admin")]
+    public async Task<IActionResult> GetParticipants(int classId)
+    {
+        try
+        {
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+            {
+                return Forbid();
+            }
+
+            var classItem = await _classRepository.GetById(classId);
+
+            if (classItem == null)
+            {
+                return NotFound("Class does not exist");
+            }
+
+            if (User.IsInRole("Coach") && classItem.CoachId != userId)
+            {
+                return Forbid();
+            }
+
+            var bookings = await _classBookingRepository.GetAll();
+
+            var classBookings = bookings
+                .Where(b => b.ClassId == classId)
+                .ToList();
+
+            var participants = new List<object>();
+
+            foreach (var booking in classBookings)
+            {
+                if (User.IsInRole("Member") &&
+                    booking.Status.ToString() != "Booked")
+                {
+                    continue;
+                }
+
+                var member = await _userServiceClient
+                    .GetUserAsync(booking.MemberId);
+
+                if (member == null)
+                {
+                    continue;
+                }
+
+                if (User.IsInRole("Member"))
+                {
+                    participants.Add(new
+                    {
+                        Name = member.Name
+                    });
+                }
+                else
+                {
+                    participants.Add(new
+                    {
+                        Name = member.Name,
+                        Status = booking.Status.ToString()
+                    });
+                }
+            }
+
+            return Ok(participants);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex,
+                "Error getting participants for class {ClassId}",
+                classId);
+
+            return StatusCode(500);
+        }
+    }
+    
     // Synchronizes the participant count with the active bookings.
     private async Task RefreshParticipantsAsync(int classId)
     {
