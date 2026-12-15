@@ -14,10 +14,10 @@ public class ClassRepository : IClassRepository
     {
         _logger = logger;
 
-        var client = new MongoClient(
+        MongoClient client = new MongoClient(
             configuration["MongoDb:ConnectionString"]);
 
-        var database = client.GetDatabase(
+        IMongoDatabase database = client.GetDatabase(
             configuration["MongoDb:DatabaseName"]);
 
         _classes = database.GetCollection<Class>("Classes");
@@ -80,19 +80,19 @@ public class ClassRepository : IClassRepository
                 return null;
             }
 
-            existingClass.Title = classItem.Title;
-            existingClass.Description = classItem.Description;
-            existingClass.Capacity = classItem.Capacity;
-            existingClass.Participants = classItem.Participants;
-            existingClass.Start = classItem.Start;
-            existingClass.End = classItem.End;
-            existingClass.Category = classItem.Category;
-            existingClass.Location = classItem.Location;
-            existingClass.Studio = classItem.Studio;
-            existingClass.CoachId = classItem.CoachId;
+            UpdateDefinition<Class> update = Builders<Class>.Update
+                .Set(c => c.Title, classItem.Title)
+                .Set(c => c.Description, classItem.Description)
+                .Set(c => c.Capacity, classItem.Capacity)
+                .Set(c => c.Start, classItem.Start)
+                .Set(c => c.End, classItem.End)
+                .Set(c => c.Category, classItem.Category)
+                .Set(c => c.Location, classItem.Location)
+                .Set(c => c.Studio, classItem.Studio)
+                .Set(c => c.CoachId, classItem.CoachId);
 
-            await _classes.ReplaceOneAsync(filter, existingClass);
-            return existingClass;
+            await _classes.UpdateOneAsync(filter, update);
+            return await _classes.Find(filter).FirstOrDefaultAsync();
         }
         catch (Exception ex)
         {
@@ -100,21 +100,37 @@ public class ClassRepository : IClassRepository
             throw;
         }
     }
-    
-    // Updates only the participant count without overwriting other class properties.
-    public async Task UpdateParticipants(int classId, int participants)
+
+    public async Task<bool> TryAddParticipant(int classId)
     {
         try
         {
-            var filter = Builders<Class>.Filter.Eq(c => c.Id, classId);
+            var filter = Builders<Class>.Filter.Where(c => c.Id == classId && c.Participants < c.Capacity);
+            UpdateDefinition<Class> update = Builders<Class>.Update.Inc(c => c.Participants, 1);
 
-            var update = Builders<Class>.Update.Set(c => c.Participants, participants);
+            UpdateResult result = await _classes.UpdateOneAsync(filter, update);
+            return result.ModifiedCount == 1;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error adding participant to class with ID {Id}", classId);
+            throw;
+        }
+    }
+
+    public async Task RemoveParticipant(int classId)
+    {
+        try
+        {
+            var filter = Builders<Class>.Filter.Where(c => c.Id == classId && c.Participants > 0);
+            UpdateDefinition<Class> update = Builders<Class>.Update.Inc(c => c.Participants, -1);
+
 
             await _classes.UpdateOneAsync(filter, update);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error updating participants for class with ID {Id}", classId);
+            _logger.LogError(ex, "Error removing participant from class with ID {Id}", classId);
             throw;
         }
     }

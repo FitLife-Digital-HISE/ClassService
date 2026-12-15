@@ -13,38 +13,39 @@ public class ClassController : ControllerBase
 {
     private readonly ILogger<ClassController> _logger;
     private readonly IClassRepository _classRepository;
+    private readonly IClassBookingRepository _classBookingRepository;
     private readonly IUserServiceClient _userServiceClient;
 
     public ClassController(
         ILogger<ClassController> logger,
         IClassRepository classRepository,
+        IClassBookingRepository classBookingRepository,
         IUserServiceClient userServiceClient)
     {
         _logger = logger;
         _classRepository = classRepository;
+        _classBookingRepository = classBookingRepository;
         _userServiceClient = userServiceClient;
     }
 
     [HttpGet("version")]
     public async Task<Dictionary<string, string>> GetVersion()
     {
-        var properties = new Dictionary<string, string>();
+        Dictionary<string, string> properties = new Dictionary<string, string>();
 
         properties.Add("service", "Class Service");
 
-        var version = FileVersionInfo.GetVersionInfo(
-            typeof(Program).Assembly.Location
-        ).ProductVersion;
+        string? version = FileVersionInfo.GetVersionInfo(typeof(Program).Assembly.Location).ProductVersion;
 
         properties.Add("version", version ?? "Unknown");
 
         try
         {
-            var hostName = System.Net.Dns.GetHostName();
+            string hostName = System.Net.Dns.GetHostName();
 
-            var ips = await System.Net.Dns.GetHostAddressesAsync(hostName);
+            System.Net.IPAddress[] ips = await System.Net.Dns.GetHostAddressesAsync(hostName);
 
-            var ipAddress = ips.First().MapToIPv4().ToString();
+            string ipAddress = ips.First().MapToIPv4().ToString();
 
             properties.Add("hosted-at-address", ipAddress);
         }
@@ -52,10 +53,7 @@ public class ClassController : ControllerBase
         {
             _logger.LogError(ex, "Could not resolve IP-address");
 
-            properties.Add(
-                "hosted-at-address",
-                "Could not resolve IP-address"
-            );
+            properties.Add("hosted-at-address", "Could not resolve IP-address");
         }
 
         return properties;
@@ -67,7 +65,7 @@ public class ClassController : ControllerBase
     {
         try
         {
-            var classItem = await _classRepository.GetById(id);
+            Class? classItem = await _classRepository.GetById(id);
 
             if (classItem == null)
             {
@@ -89,7 +87,7 @@ public class ClassController : ControllerBase
     {
         try
         {
-            var classes = await _classRepository.GetAll();
+            List<Class> classes = await _classRepository.GetAll();
             return Ok(classes);
         }
         catch (Exception ex)
@@ -105,9 +103,14 @@ public class ClassController : ControllerBase
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int coachId))
             {
                 return Forbid();
+            }
+
+            if (classItem.End <= classItem.Start)
+            {
+                return BadRequest("End must be after start");
             }
 
             if (!User.IsInRole("Admin"))
@@ -115,28 +118,24 @@ public class ClassController : ControllerBase
                 classItem.CoachId = coachId;
             }
             classItem.Participants = 0;
-            
-            var coach = await _userServiceClient.GetUserAsync(classItem.CoachId);
+
+            User? coach = await _userServiceClient.GetUserAsync(classItem.CoachId);
 
             if (coach == null)
             {
-                _logger.LogInformation(
-                    "Coach with ID {CoachId} was not found",
-                    classItem.CoachId);
+                _logger.LogInformation("Coach with ID {CoachId} was not found", classItem.CoachId);
 
                 return NotFound("Coach does not exist");
             }
 
             if (coach.Role != Roles.Coach)
             {
-                _logger.LogInformation(
-                    "User with ID {CoachId} is not a coach",
-                    classItem.CoachId);
+                _logger.LogInformation("User with ID {CoachId} is not a coach", classItem.CoachId);
 
                 return BadRequest("User is not a coach");
             }
 
-            var createdClass = await _classRepository.Create(classItem);
+            Class createdClass = await _classRepository.Create(classItem);
             return Ok(createdClass);
         }
         catch (Exception ex)
@@ -153,13 +152,18 @@ public class ClassController : ControllerBase
         try
         {
             classItem.Id = id;
-            
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
+
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int coachId))
             {
                 return Forbid();
             }
 
-            var existingClass = await _classRepository.GetById(id);
+            if (classItem.End <= classItem.Start)
+            {
+                return BadRequest("End must be after start");
+            }
+
+            Class? existingClass = await _classRepository.GetById(id);
 
             if (existingClass == null)
             {
@@ -171,30 +175,31 @@ public class ClassController : ControllerBase
                 return Forbid();
             }
 
+            if (classItem.Capacity < existingClass.Participants)
+            {
+                return BadRequest("Capacity cannot be lower than the number of participants");
+            }
+
             classItem.CoachId = existingClass.CoachId;
             classItem.Participants = existingClass.Participants;
-            
-            var coach = await _userServiceClient.GetUserAsync(classItem.CoachId);
-            
+
+            User? coach = await _userServiceClient.GetUserAsync(classItem.CoachId);
+
             if (coach == null)
             {
-                _logger.LogInformation(
-                    "Coach with ID {CoachId} was not found",
-                    classItem.CoachId);
+                _logger.LogInformation("Coach with ID {CoachId} was not found", classItem.CoachId);
 
                 return NotFound("Coach does not exist");
             }
 
             if (coach.Role != Roles.Coach)
             {
-                _logger.LogInformation(
-                    "User with ID {CoachId} is not a coach",
-                    classItem.CoachId);
+                _logger.LogInformation("User with ID {CoachId} is not a coach", classItem.CoachId);
 
                 return BadRequest("User is not a coach");
             }
 
-            var updatedClass = await _classRepository.Update(id, classItem);
+            Class? updatedClass = await _classRepository.Update(id, classItem);
 
             if (updatedClass == null)
             {
@@ -216,12 +221,12 @@ public class ClassController : ControllerBase
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var coachId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int coachId))
             {
                 return Forbid();
             }
 
-            var existingClass = await _classRepository.GetById(id);
+            Class? existingClass = await _classRepository.GetById(id);
 
             if (existingClass == null)
             {
@@ -233,12 +238,14 @@ public class ClassController : ControllerBase
                 return Forbid();
             }
 
-            var deletedClass = await _classRepository.Delete(id);
+            Class? deletedClass = await _classRepository.Delete(id);
 
             if (deletedClass == null)
             {
                 return NotFound();
             }
+
+            await _classBookingRepository.DeleteByClassId(id);
 
             return NoContent();
         }

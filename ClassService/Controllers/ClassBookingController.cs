@@ -27,27 +27,25 @@ public class ClassBookingController : ControllerBase
         _classRepository = classRepository;
         _userServiceClient = userServiceClient;
     }
-    
+
     [HttpGet("version")]
     public async Task<Dictionary<string, string>> GetVersion()
     {
-        var properties = new Dictionary<string, string>();
+        Dictionary<string, string> properties = new Dictionary<string, string>();
 
         properties.Add("service", "Class Service");
 
-        var version = FileVersionInfo.GetVersionInfo(
-            typeof(Program).Assembly.Location
-        ).ProductVersion;
+        string? version = FileVersionInfo.GetVersionInfo(typeof(Program).Assembly.Location).ProductVersion;
 
         properties.Add("version", version ?? "Unknown");
 
         try
         {
-            var hostName = System.Net.Dns.GetHostName();
+            string hostName = System.Net.Dns.GetHostName();
 
-            var ips = await System.Net.Dns.GetHostAddressesAsync(hostName);
+            System.Net.IPAddress[] ips = await System.Net.Dns.GetHostAddressesAsync(hostName);
 
-            var ipAddress = ips.First().MapToIPv4().ToString();
+            string ipAddress = ips.First().MapToIPv4().ToString();
 
             properties.Add("hosted-at-address", ipAddress);
         }
@@ -55,10 +53,7 @@ public class ClassBookingController : ControllerBase
         {
             _logger.LogError(ex, "Could not resolve IP-address");
 
-            properties.Add(
-                "hosted-at-address",
-                "Could not resolve IP-address"
-            );
+            properties.Add("hosted-at-address", "Could not resolve IP-address");
         }
 
         return properties;
@@ -66,26 +61,36 @@ public class ClassBookingController : ControllerBase
 
 
     [HttpGet("{id:int}")]
-    [Authorize(Roles = "Member,Admin")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<ActionResult<ClassBooking>> GetById(int id)
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int userId))
             {
                 return Forbid();
             }
-            
-            var classBooking = await _classBookingRepository.GetById(id);
+
+            ClassBooking? classBooking = await _classBookingRepository.GetById(id);
 
             if (classBooking == null)
             {
                 return NotFound();
             }
-            
-            if (!User.IsInRole("Admin") && classBooking.MemberId != memberId)
+
+            if (User.IsInRole("Member") && classBooking.MemberId != userId)
             {
                 return Forbid();
+            }
+
+            if (User.IsInRole("Coach"))
+            {
+                Class? classItem = await _classRepository.GetById(classBooking.ClassId);
+
+                if (classItem == null || classItem.CoachId != userId)
+                {
+                    return Forbid();
+                }
             }
 
             return Ok(classBooking);
@@ -98,23 +103,32 @@ public class ClassBookingController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "Member,Admin")]
+    [Authorize(Roles = "Member,Coach,Admin")]
     public async Task<ActionResult<List<ClassBooking>>> GetAll()
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int userId))
             {
                 return Forbid();
             }
-            
-            var classBookings = await _classBookingRepository.GetAll();
 
-            var memberBookings = User.IsInRole("Admin")
-                ? classBookings
-                : classBookings.Where(b => b.MemberId == memberId).ToList();
+            List<ClassBooking> classBookings = await _classBookingRepository.GetAll();
 
-            return Ok(memberBookings);
+            if (User.IsInRole("Member"))
+            {
+                classBookings = classBookings.Where(b => b.MemberId == userId).ToList();
+            }
+            else if (User.IsInRole("Coach"))
+            {
+                List<Class> classes = await _classRepository.GetAll();
+
+                List<int> coachClassIds = classes.Where(c => c.CoachId == userId).Select(c => c.Id).ToList();
+
+                classBookings = classBookings.Where(b => coachClassIds.Contains(b.ClassId)).ToList();
+            }
+
+            return Ok(classBookings);
         }
         catch (Exception ex)
         {
@@ -129,7 +143,7 @@ public class ClassBookingController : ControllerBase
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int memberId))
             {
                 return Forbid();
             }
@@ -139,65 +153,55 @@ public class ClassBookingController : ControllerBase
                 classBooking.MemberId = memberId;
             }
             classBooking.Status = ClassBooking.BookingStatus.Booked;
-            
-            var member = await _userServiceClient.GetUserAsync(classBooking.MemberId);
+
+            User? member = await _userServiceClient.GetUserAsync(classBooking.MemberId);
 
             if (member == null)
             {
-                _logger.LogError(
-                    "Cannot create booking. Member with ID {MemberId} does not exist",
-                    classBooking.MemberId);
+                _logger.LogError("Cannot create booking. Member with ID {MemberId} does not exist", classBooking.MemberId);
 
                 return NotFound("Member does not exist");
             }
-            
+
             if (member.Role != Roles.Member)
             {
-                _logger.LogError(
-                    "Cannot create booking. User with ID {MemberId} is not a member",
-                    classBooking.MemberId);
+                _logger.LogError("Cannot create booking. User with ID {MemberId} is not a member", classBooking.MemberId);
 
                 return BadRequest("User is not a member");
             }
-            
-            var classItem = await _classRepository.GetById(classBooking.ClassId);
+
+            Class? classItem = await _classRepository.GetById(classBooking.ClassId);
 
             if (classItem == null)
             {
-                _logger.LogError(
-                    "Cannot create booking. Class with ID {ClassId} does not exist",
-                    classBooking.ClassId);
+                _logger.LogError("Cannot create booking. Class with ID {ClassId} does not exist", classBooking.ClassId);
 
                 return NotFound("Class does not exist");
             }
-            
-            var bookings = await _classBookingRepository.GetAll();
 
-            if (bookings.Any(b =>
-                    b.MemberId == classBooking.MemberId &&
-                    b.ClassId == classBooking.ClassId &&
-                    b.Status == ClassBooking.BookingStatus.Booked))
+            if (classItem.Start <= DateTime.UtcNow)
+            {
+                return BadRequest("Class has already started");
+            }
+
+            List<ClassBooking> bookings = await _classBookingRepository.GetAll();
+
+            if (bookings.Any(b => b.MemberId == classBooking.MemberId && b.ClassId == classBooking.ClassId && b.Status == ClassBooking.BookingStatus.Booked))
             {
                 return BadRequest("You have already booked this class");
             }
-            
-            var participantCount = bookings.Count(b =>
-                b.ClassId == classBooking.ClassId &&
-                b.Status == ClassBooking.BookingStatus.Booked);
 
-            if (participantCount >= classItem.Capacity)
+            bool spotReserved = await _classRepository.TryAddParticipant(classBooking.ClassId);
+
+            if (!spotReserved)
             {
                 return BadRequest("Class is fully booked");
             }
-            
-            var createdBooking = await _classBookingRepository.Create(classBooking);
-            await RefreshParticipantsAsync(createdBooking.ClassId);
-            
-            
-            _logger.LogInformation(
-                "Class booking created successfully for member with ID {MemberId}",
-                classBooking.MemberId);
-            
+
+            ClassBooking createdBooking = await _classBookingRepository.Create(classBooking);
+
+            _logger.LogInformation("Class booking created successfully for member with ID {MemberId}", classBooking.MemberId);
+
             return Ok(createdBooking);
         }
         catch (Exception ex)
@@ -215,12 +219,12 @@ public class ClassBookingController : ControllerBase
         {
             classBooking.Id = id;
 
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int memberId))
             {
                 return Forbid();
             }
 
-            var existingBooking = await _classBookingRepository.GetById(id);
+            ClassBooking? existingBooking = await _classBookingRepository.GetById(id);
 
             if (existingBooking == null)
             {
@@ -231,18 +235,23 @@ public class ClassBookingController : ControllerBase
             {
                 return Forbid();
             }
-            
+
             // Protect the original member and class IDs
             classBooking.MemberId = existingBooking.MemberId;
             classBooking.ClassId = existingBooking.ClassId;
-            
+
             // Only allow cancellation
             if (classBooking.Status != ClassBooking.BookingStatus.Cancelled)
             {
                 return BadRequest("Only cancellation is allowed");
             }
-            
-            var member = await _userServiceClient.GetUserAsync(classBooking.MemberId);
+
+            if (existingBooking.Status == ClassBooking.BookingStatus.Cancelled)
+            {
+                return BadRequest("Booking is already cancelled");
+            }
+
+            User? member = await _userServiceClient.GetUserAsync(classBooking.MemberId);
 
             if (member == null)
             {
@@ -255,27 +264,25 @@ public class ClassBookingController : ControllerBase
                 _logger.LogInformation("User with ID {MemberId} is not a member", classBooking.MemberId);
                 return BadRequest("User is not a member");
             }
-            
-            var classItem = await _classRepository.GetById(classBooking.ClassId);
+
+            Class? classItem = await _classRepository.GetById(classBooking.ClassId);
 
             if (classItem == null)
             {
-                _logger.LogError(
-                    "Cannot update booking. Class with ID {ClassId} does not exist",
-                    classBooking.ClassId);
+                _logger.LogError("Cannot update booking. Class with ID {ClassId} does not exist", classBooking.ClassId);
 
                 return NotFound("Class does not exist");
             }
-            var updatedBooking = await _classBookingRepository.Update(id, classBooking);
+            ClassBooking? updatedBooking = await _classBookingRepository.Update(id, classBooking);
 
             if (updatedBooking == null)
             {
                 _logger.LogInformation("Class booking with ID {Id} was not found", id);
                 return NotFound();
             }
-            
-            await RefreshParticipantsAsync(updatedBooking.ClassId);
-            
+
+            await _classRepository.RemoveParticipant(updatedBooking.ClassId);
+
             _logger.LogInformation("Successfully updated class booking with ID {Id}", id);
             return Ok(updatedBooking);
         }
@@ -292,12 +299,12 @@ public class ClassBookingController : ControllerBase
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var memberId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int memberId))
             {
                 return Forbid();
             }
 
-            var existingBooking = await _classBookingRepository.GetById(id);
+            ClassBooking? existingBooking = await _classBookingRepository.GetById(id);
 
             if (existingBooking == null)
             {
@@ -308,15 +315,18 @@ public class ClassBookingController : ControllerBase
             {
                 return Forbid();
             }
-            
-            var deletedBooking = await _classBookingRepository.Delete(id);
+
+            ClassBooking? deletedBooking = await _classBookingRepository.Delete(id);
 
             if (deletedBooking == null)
             {
                 return NotFound();
             }
-            
-            await RefreshParticipantsAsync(deletedBooking.ClassId);
+
+            if (deletedBooking.Status == ClassBooking.BookingStatus.Booked)
+            {
+                await _classRepository.RemoveParticipant(deletedBooking.ClassId);
+            }
 
             return NoContent();
         }
@@ -326,19 +336,19 @@ public class ClassBookingController : ControllerBase
             return BadRequest();
         }
     }
-    
+
     [HttpGet("class/{classId:int}/participants")]
     [Authorize(Roles = "Coach,Member,Admin")]
     public async Task<IActionResult> GetParticipants(int classId)
     {
         try
         {
-            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out int userId))
             {
                 return Forbid();
             }
 
-            var classItem = await _classRepository.GetById(classId);
+            Class? classItem = await _classRepository.GetById(classId);
 
             if (classItem == null)
             {
@@ -350,24 +360,20 @@ public class ClassBookingController : ControllerBase
                 return Forbid();
             }
 
-            var bookings = await _classBookingRepository.GetAll();
+            List<ClassBooking> bookings = await _classBookingRepository.GetAll();
 
-            var classBookings = bookings
-                .Where(b => b.ClassId == classId)
-                .ToList();
+            List<ClassBooking> classBookings = bookings.Where(b => b.ClassId == classId).ToList();
 
-            var participants = new List<object>();
+            List<object> participants = new List<object>();
 
-            foreach (var booking in classBookings)
+            foreach (ClassBooking booking in classBookings)
             {
-                if (User.IsInRole("Member") &&
-                    booking.Status.ToString() != "Booked")
+                if (User.IsInRole("Member") && booking.Status != ClassBooking.BookingStatus.Booked)
                 {
                     continue;
                 }
 
-                var member = await _userServiceClient
-                    .GetUserAsync(booking.MemberId);
+                User? member = await _userServiceClient.GetUserAsync(booking.MemberId);
 
                 if (member == null)
                 {
@@ -376,18 +382,11 @@ public class ClassBookingController : ControllerBase
 
                 if (User.IsInRole("Member"))
                 {
-                    participants.Add(new
-                    {
-                        Name = member.Name
-                    });
+                    participants.Add(new { Name = member.Name });
                 }
                 else
                 {
-                    participants.Add(new
-                    {
-                        Name = member.Name,
-                        Status = booking.Status.ToString()
-                    });
+                    participants.Add(new { Name = member.Name, Status = booking.Status.ToString() });
                 }
             }
 
@@ -395,23 +394,9 @@ public class ClassBookingController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error getting participants for class {ClassId}",
-                classId);
+            _logger.LogError(ex, "Error getting participants for class {ClassId}", classId);
 
             return StatusCode(500);
         }
-    }
-    
-    // Synchronizes the participant count with the active bookings.
-    private async Task RefreshParticipantsAsync(int classId)
-    {
-        var bookings = await _classBookingRepository.GetAll();
-
-        var participantCount = bookings.Count(b =>
-            b.ClassId == classId &&
-            b.Status == ClassBooking.BookingStatus.Booked);
-
-        await _classRepository.UpdateParticipants(classId, participantCount);
     }
 }

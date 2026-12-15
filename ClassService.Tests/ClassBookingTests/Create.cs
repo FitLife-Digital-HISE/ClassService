@@ -40,8 +40,8 @@ public class CreateClassBooking
         "Upper body workout",
         20,
         5,
-        new DateTime(2026, 12, 10, 10, 0, 0),
-        new DateTime(2026, 12, 10, 11, 0, 0),
+        DateTime.UtcNow.AddDays(1),
+        DateTime.UtcNow.AddDays(1).AddHours(1),
         "Strength",
         "Aarhus",
         "Studio 1",
@@ -81,6 +81,9 @@ public class CreateClassBooking
         
         _mockRepository.Setup(r => r.GetAll())
             .ReturnsAsync(new List<ClassBooking>());
+
+        _mockClassRepository.Setup(r => r.TryAddParticipant(It.IsAny<int>()))
+            .ReturnsAsync(true);
     }
 
     [TestMethod]
@@ -215,6 +218,9 @@ public class CreateClassBooking
         var existingBooking = new ClassBooking(
             2, ClassBooking.BookingStatus.Booked, 1, 3);
 
+        _mockClassRepository.Setup(r => r.TryAddParticipant(1))
+            .ReturnsAsync(false);
+
         _mockUserServiceClient.Setup(u => u.GetUserAsync(2))
             .ReturnsAsync(member);
 
@@ -259,7 +265,7 @@ public class CreateClassBooking
         Assert.IsInstanceOfType(result.Result, typeof(OkObjectResult));
 
         _mockClassRepository.Verify(
-            r => r.UpdateParticipants(1, 1),
+            r => r.TryAddParticipant(1),
             Times.Once);
     }
 }

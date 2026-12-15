@@ -1,5 +1,6 @@
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using System.ComponentModel.DataAnnotations;
 
 namespace Models;
 
@@ -8,6 +9,7 @@ public class Class
     public int Id { get; set; } 
     public string Title { get; set; }
     public string Description { get; set; }
+    [Range(1, int.MaxValue)]
     public int Capacity { get; set; }
     public int Participants { get; set; }
     public DateTime Start { get; set; }

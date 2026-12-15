@@ -14,10 +14,10 @@ public class ClassBookingRepository : IClassBookingRepository
     {
         _logger = logger;
 
-        var client = new MongoClient(
+        MongoClient client = new MongoClient(
             configuration["MongoDb:ConnectionString"]);
 
-        var database = client.GetDatabase(
+        IMongoDatabase database = client.GetDatabase(
             configuration["MongoDb:DatabaseName"]);
 
         _classBookings = database.GetCollection<ClassBooking>("ClassBookings");
@@ -104,6 +104,20 @@ public class ClassBookingRepository : IClassBookingRepository
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error deleting class booking with ID {Id}", id);
+            throw;
+        }
+    }
+
+    public async Task DeleteByClassId(int classId)
+    {
+        try
+        {
+            await _classBookings.DeleteManyAsync(
+                classBooking => classBooking.ClassId == classId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting bookings for class with ID {Id}", classId);
             throw;
         }
     }

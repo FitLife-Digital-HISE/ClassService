@@ -3,6 +3,7 @@ using RabbitMQ.Client.Events;
 using System.Text;
 using System.Text.Json;
 using ClassService.Repositories;
+using Models;
 
 namespace ClassService.Messaging;
 
@@ -83,9 +84,17 @@ public class RabbitMqConsumer : BackgroundService
                     .Where(cb => cb.MemberId == userId)
                     .ToList();
 
+                var classRepository = scope.ServiceProvider
+                    .GetRequiredService<IClassRepository>();
+
                 foreach (var booking in userClassBookings)
                 {
                     await classBookingRepository.Delete(booking.Id);
+
+                    if (booking.Status == ClassBooking.BookingStatus.Booked)
+                    {
+                        await classRepository.RemoveParticipant(booking.ClassId);
+                    }
                 }
 
                 await channel.BasicAckAsync(

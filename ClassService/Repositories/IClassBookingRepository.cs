@@ -9,4 +9,5 @@ public interface IClassBookingRepository
     Task<ClassBooking> Create(ClassBooking classBooking);
     Task<ClassBooking?> Update(int id, ClassBooking classBooking);
     Task<ClassBooking?> Delete(int id);
+    Task DeleteByClassId(int classId);
 }

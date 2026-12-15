@@ -40,8 +40,8 @@ public class UpdateClassBooking
         "Upper body workout",
         20,
         5,
-        new DateTime(2026, 12, 10, 10, 0, 0),
-        new DateTime(2026, 12, 10, 11, 0, 0),
+        DateTime.UtcNow.AddDays(1),
+        DateTime.UtcNow.AddDays(1).AddHours(1),
         "Strength",
         "Aarhus",
         "Studio 1",
@@ -217,7 +217,7 @@ public class UpdateClassBooking
         Assert.IsInstanceOfType(result, typeof(OkObjectResult));
 
         _mockClassRepository.Verify(
-            r => r.UpdateParticipants(1, 0),
+            r => r.RemoveParticipant(1),
             Times.Once);
     }
     

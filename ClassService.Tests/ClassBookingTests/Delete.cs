@@ -107,7 +107,7 @@ public class DeleteClassBooking
         Assert.IsInstanceOfType(result, typeof(NoContentResult));
 
         _mockClassRepository.Verify(
-            r => r.UpdateParticipants(1, 0),
+            r => r.RemoveParticipant(1),
             Times.Once);
     }
     

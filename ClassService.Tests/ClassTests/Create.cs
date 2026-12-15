@@ -51,6 +51,7 @@ public class CreateClass
         _controller = new ClassController(
             _mockLogger.Object,
             _mockRepository.Object,
+            new Mock<IClassBookingRepository>().Object,
             _mockUserServiceClient.Object
         );
         

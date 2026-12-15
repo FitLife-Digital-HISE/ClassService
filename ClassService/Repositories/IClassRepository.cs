@@ -8,7 +8,8 @@ public interface IClassRepository
     Task<List<Class>> GetAll();
     Task<Class> Create(Class classItem);
     Task<Class?> Update(int id, Class classItem);
-    Task UpdateParticipants(int classId, int participants);
+    Task<bool> TryAddParticipant(int classId);
+    Task RemoveParticipant(int classId);
     Task<Class?> Delete(int id);
-    
+
 }
