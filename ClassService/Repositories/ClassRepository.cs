@@ -52,12 +52,11 @@ public class ClassRepository : IClassRepository
             throw;
         }
     }
-    private static int _nextId = 1;
     public async Task<Class> Create(Class classItem)
     {
         try
         {
-            classItem.Id = _nextId++;
+            classItem.Id = Random.Shared.Next(1, int.MaxValue);
             await _classes.InsertOneAsync(classItem);
             return classItem;
         }

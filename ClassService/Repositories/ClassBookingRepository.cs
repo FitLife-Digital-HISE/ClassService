@@ -52,12 +52,11 @@ public class ClassBookingRepository : IClassBookingRepository
             throw;
         }
     }
-    private static int _nextId = 1;
     public async Task<ClassBooking> Create(ClassBooking classBooking)
     {
         try
         {
-            classBooking.Id = _nextId++;
+            classBooking.Id = Random.Shared.Next(1, int.MaxValue);
             await _classBookings.InsertOneAsync(classBooking);
             return classBooking;
         }
